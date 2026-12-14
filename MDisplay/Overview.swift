@@ -113,13 +113,55 @@ struct ConnectionMap {
         nodes = all
     }
 
-    func part(at point: CGPoint) -> Part? {
-        let radius = min(13, max(8, computer.width * 0.041))
-        if let closest = sockets.min(by: { hypot($0.value.x - point.x, $0.value.y - point.y) <
-                                              hypot($1.value.x - point.x, $1.value.y - point.y) }),
-           hypot(closest.value.x-point.x, closest.value.y-point.y) < radius + 1 {
-            return .port(closest.key)
+    /// Give isolated ports generous targets without covering the next
+    /// socket on a small or densely populated Mac. The list remains available.
+    func portTarget(_ id: Int) -> CGFloat {
+        guard let point = sockets[id] else { return 0 }
+        let nearest = sockets.compactMap { other, center -> CGFloat? in
+            guard other != id else { return nil }
+            return max(abs(point.x - center.x), abs(point.y - center.y))
+        }.min() ?? 28
+        return min(28, max(20, nearest))
+    }
+
+    /// Keep the actual port centered on its physical opening. Closely
+    /// spaced buttons share a boundary halfway between their centers.
+    func portBounds(_ port: MacProfile.Socket) -> CGRect {
+        guard let center = sockets[port.id] else { return .zero }
+        let width = portTarget(port.id)
+        guard let laptop = NotebookGeometry(mac: profile) else {
+            // Retain the physical centers even when several connectors
+            // are closer than a normal button width. Bisect each pair
+            // along its dominant axis, leaving the other axis generous.
+            var bounds = CGRect(x: center.x - width/2, y: center.y - width/2, width: width, height: width)
+            for (id, other) in sockets where id != port.id {
+                let dx = other.x - center.x, dy = other.y - center.y
+                let horizontal = abs(dx) >= abs(dy)
+                let axis: CGRectEdge = horizontal ? (dx < 0 ? .minXEdge : .maxXEdge) : (dy < 0 ? .minYEdge : .maxYEdge)
+                let margin = horizontal ? (dx < 0 ? center.x - bounds.minX : bounds.maxX - center.x)
+                                        : (dy < 0 ? center.y - bounds.minY : bounds.maxY - center.y)
+                let excess = margin - max(abs(dx), abs(dy)) / 2
+                if excess > 0 { bounds = bounds.divided(atDistance: excess, from: axis).remainder }
+            }
+            return bounds
         }
+        let neighbors = profile.sockets.filter { $0.side == port.side && $0.id != port.id }
+        var y = center.y
+        if let other = neighbors.first.flatMap({ sockets[$0.id] }), abs(other.y - center.y) < 28 {
+            y = (center.y + other.y) / 2 + (center.y < other.y ? -14 : 14)
+        }
+        // On short windows the rear socket on an M1 Air is close to
+        // the hinge. Keep the larger target off the display and its bezel.
+        let rear = computer.minY + laptop.deck.minY * computer.height / laptop.size.height
+        let top = max(y - 14, rear)
+        return CGRect(x: center.x - (port.side == .left ? 20 : 8), y: top, width: 28, height: y + 14 - top)
+    }
+
+    func part(at point: CGPoint) -> Part? {
+        if let closest = profile.sockets.filter({ portBounds($0).contains(point) }).min(by: {
+            guard let a = sockets[$0.id], let b = sockets[$1.id] else { return false }
+            return hypot(a.x - point.x, a.y - point.y) < hypot(b.x - point.x, b.y - point.y)
+        }) { return .port(closest.id) }
         if let panel, panelPath?.contains(point) == true { return .panel(panel.id) }
         for node in nodes {
             let monitor = CGRect(origin: CGPoint(x: node.center.x - node.face.width/2, y: node.center.y - node.face.height/2),
@@ -135,12 +177,18 @@ struct ConnectionMap {
         return nil
     }
 
-    static func bubbleCenter(pointer: CGPoint, box: CGSize, in bounds: CGSize) -> CGPoint {
-        func coord(_ point: CGFloat, _ length: CGFloat, _ limit: CGFloat) -> CGFloat {
-            let proposed = point + 16 + length <= limit ? point+16 : point-length-16
+    static func bubbleCenter(pointer: CGPoint, box: CGSize, in bounds: CGSize, avoiding port: CGPoint? = nil) -> CGPoint {
+        // A pointer over the symbol can be a full button width from the
+        // socket. Leave room for the outline on either side of the card.
+        let anchor = port ?? pointer
+        func coord(_ point: CGFloat, _ socket: CGFloat, _ length: CGFloat, _ limit: CGFloat) -> CGFloat {
+            let after = max(point, socket) + 16
+            let before = min(point, socket) - 16 - length
+            let proposed = after + length <= limit ? after : before
             return min(max(6, proposed), max(6, limit-length-6)) + length/2
         }
-        return CGPoint(x: coord(pointer.x, box.width, bounds.width), y: coord(pointer.y, box.height, bounds.height))
+        return CGPoint(x: coord(pointer.x, anchor.x, box.width, bounds.width),
+                       y: coord(pointer.y, anchor.y, box.height, bounds.height))
     }
 }
 
@@ -153,63 +201,110 @@ enum ArrangementSettings {
     }
 }
 
+/// The hit region can be asymmetric. Draw the port and its highlight
+/// around the same physical center, independently of the button bounds.
+struct PortMarker: View {
+    let port: MacProfile.Socket
+    let map: ConnectionMap
+    let connected: Bool
+    let highlighted: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var opening: CGSize {
+        if let laptop = NotebookGeometry(mac: map.profile) {
+            let mm = map.computer.width / laptop.size.width * laptop.unitsPerMM
+            return CGSize(width: max(2.4, (port.type.isHDMI ? 4.8 : 2.65) * mm),
+                          height: (port.type.isHDMI ? 14.4 : 8.4) * mm)
+        }
+        let desktop = DesktopGeometry(mac: map.profile)
+        let mm = map.computer.width / desktop.size.width
+        let size = desktop.opening(port)
+        return CGSize(width: max(1.8, size.width * mm), height: max(1.8, size.height * mm))
+    }
+
+    var body: some View {
+        let region = map.portBounds(port)
+        let anchor = map.sockets[port.id] ?? .zero
+        let x = anchor.x - region.minX
+        let y = anchor.y - region.minY
+        let size = opening
+        let shape = RoundedRectangle(cornerRadius: min(size.width, size.height) * (port.type.isHDMI ? 0.22 : 0.5))
+        ZStack {
+            shape.fill(connected ? Color.accentColor : Color(white: 0.12))
+                .overlay {
+                    // Preserve a fine separation from the accent-colored cable.
+                    shape.stroke(Color(white: 0.80), lineWidth: 0.7)
+                    if highlighted {
+                        shape.inset(by: connected ? -0.95 : -0.45)
+                            .stroke(Color.accentColor, lineWidth: contrast == .increased ? 1.8 : 1.1)
+                    }
+                }
+                .frame(width: size.width, height: size.height)
+                .position(x: x, y: y)
+            if map.profile.body.isNotebook {
+                let center = min(max(6, y), region.height - 6)
+                Image(systemName: port.type.symbol)
+                    .font(.caption2)
+                    .foregroundStyle(connected ? Color.accentColor : Color.secondary)
+                    .position(x: port.side == .left ? 7 : 21,
+                              y: connected ? (y < region.height / 2 ? region.height - 6 : 6) : center)
+            }
+        }
+        .frame(width: region.width, height: region.height)
+        .contentShape(Rectangle())
+    }
+}
+
 struct Overview: View {
     @ObservedObject var store: DisplayStore
     @State private var hovered: ConnectionMap.Part?
     @State private var cursor = CGPoint.zero
     @State private var bubbleSize = CGSize(width: 245, height: 130)
     @State private var selectedPort: Int?
+    @FocusState private var focusedPort: Int?
+    @Binding private var showingList: Bool
     @Environment(\.accessibilityReduceTransparency) private var opaque
     @Environment(\.colorScheme) private var scheme
     private var machine: MacProfile { store.computer }
     private var external: [Display] { store.displays.filter { !$0.builtIn } }
 
-    init(store: DisplayStore) {
+    init(store: DisplayStore, showingList: Binding<Bool> = .constant(false)) {
         self.store = store
+        _showingList = showingList
     }
 
     #if DEBUG
     // Deterministic previews for offscreen layout tests, without moving the pointer.
     init(store: DisplayStore, inspecting part: ConnectionMap.Part, pointer: CGPoint) {
-        self.store = store
+        self.init(store: store)
         _hovered = State(initialValue: part)
         _cursor = State(initialValue: pointer)
     }
     #endif
 
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(machine.name).font(.title2.bold())
-                    Text([machine.detail, machine.viewDescription].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                        .foregroundStyle(.secondary)
+        VStack(spacing: 12) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) {
+                    computerTitle.fixedSize()
+                    Spacer(minLength: 0)
+                    viewControls
                 }
-                Spacer()
-                if machine.identifier == "Mac14,8" {
-                    Menu(machine.body == .rack ? "Rack" : "Tower") {
-                        Button("Tower") { store.chooseRack(false) }
-                        Button("Rack") { store.chooseRack(true) }
-                    }.fixedSize()
-                }
-                VStack(alignment: .trailing, spacing: 5) {
-                    Button(action: store.openArrangement) {
-                        Label("Arrange", systemImage: "rectangle.on.rectangle")
-                            .foregroundStyle(scheme == .dark ? Color.white : Color.black)
-                    }
-                    .buttonStyle(.glass)
-                    .disabled(store.locked || store.hasOutputEdits || !ArrangementSettings.available(store.displays))
-                    .help(ArrangementSettings.available(store.displays)
-                          ? (store.hasOutputEdits ? "Finish output edits first." : "Drag displays to arrange your desktop.")
-                          : "Connect a second display to arrange screens.")
-                    .accessibilityIdentifier("arrange-displays")
-                    Text(external.isEmpty ? "No external displays" : "\(external.count) external display\(external.count == 1 ? "" : "s")")
-                        .font(.caption).foregroundStyle(.secondary)
-                }.fixedSize()
-            }.padding(.horizontal, 26).padding(.top, 18).fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 10) {
+                    computerTitle
+                    viewControls
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 24).padding(.top, 20)
+            if store.busy != nil || (store.message != nil && store.preview == nil) {
+                DisplayFeedback(store: store).padding(.horizontal, 24)
+            }
             GeometryReader { geo in
-                let map = ConnectionMap(size: geo.size, profile: machine, screens: store.displays, overrides: store.portAssignments)
-                if map.requiredHeight > geo.size.height {
+                let map = ConnectionMap(size: geo.size, profile: machine, screens: store.displays,
+                                        overrides: store.portAssignments)
+                if showingList {
+                    connections(map)
+                } else if map.requiredHeight > geo.size.height {
                     ScrollView {
                         let enlarged = ConnectionMap(size: CGSize(width: geo.size.width, height: map.requiredHeight),
                                                      profile: machine, screens: store.displays, overrides: store.portAssignments)
@@ -219,23 +314,24 @@ struct Overview: View {
                     graph(map)
                 }
             }
-            .frame(minHeight: 235)
-            legend
-                .padding(.horizontal, 15)
-            Divider().padding(.horizontal, 24)
-            if let message = store.message, store.preview == nil {
-                HStack {
-                    Label(message, systemImage: "info.circle").font(.callout)
-                    Spacer()
-                    Button("Dismiss", systemImage: "xmark.circle") { store.message = nil }.labelStyle(.iconOnly).buttonStyle(.plain)
-                }.padding(.horizontal, 24)
+            if !showingList {
+                VStack(spacing: 9) {
+                    legend
+                    Text(instructions)
+                        .font(.callout).foregroundStyle(.supporting).multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 20).padding(.bottom, 19)
             }
-            Text(instructions)
-                .foregroundStyle(.secondary).font(.callout).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 24).padding(.top, 6).padding(.bottom, 14)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // An unconstrained ViewThatFits prefers its first, single-row header.
+        // Report the compact width to AppKit so the wrapped header stays usable.
+        .frame(minWidth: DisplayPaneMetrics.minimumWidth, idealWidth: DisplayPaneMetrics.minimumWidth, maxWidth: .infinity,
+               maxHeight: .infinity, alignment: .top)
+        .onChange(of: showingList) { _, _ in
+            selectedPort = nil
+            hovered = nil
+        }
         .sheet(item: $store.arrangementSession, onDismiss: store.arrangementDismissed) { session in
             ArrangementEditor(layout: session.layout, displays: store.displays) { change in
                 store.proposeArrangement(change, from: session)
@@ -255,34 +351,158 @@ struct Overview: View {
         }
     }
 
+    private var computerTitle: some View {
+        let count = external.count
+        let connected = count == 1 ? "1 external display" : "\(count) external displays"
+        let subtitle = [machine.detail, machine.viewDescription, count == 0 ? nil : connected]
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(machine.name).font(.title.bold()).accessibilityAddTraits(.isHeader)
+            if !subtitle.isEmpty {
+                Text(subtitle).foregroundStyle(.supporting)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var viewControls: some View {
+        HStack(spacing: 12) {
+            if machine.identifier == "Mac14,8" {
+                Menu(machine.body == .rack ? "Rack" : "Tower") {
+                    Button("Tower") { store.chooseRack(false) }
+                    Button("Rack") { store.chooseRack(true) }
+                }
+                .fixedSize()
+            }
+            Picker("Connection view", selection: $showingList) {
+                Text("Map").tag(false)
+                Text("List").tag(true)
+            }
+            .labelsHidden().pickerStyle(.segmented).fixedSize()
+            .help("Switch between the connection map and a list of displays and ports")
+            Button(action: store.openArrangement) {
+                Label("Arrange", systemImage: "rectangle.on.rectangle")
+            }
+            .fixedSize()
+            .disabled(store.locked || store.hasOutputEdits || !ArrangementSettings.available(store.displays))
+            .help(ArrangementSettings.available(store.displays)
+                  ? (store.hasOutputEdits ? "Finish output edits first." : "Drag displays to arrange your desktop.")
+                  : "Connect a second display to arrange screens.")
+            .accessibilityIdentifier("arrange-displays")
+        }
+    }
+
     private var instructions: String {
-        if external.isEmpty {
-            return store.displays.contains(where: \.builtIn)
-                ? "Hover over the built-in screen for details. Click it to open display settings."
-                : "Connect a display to see its cable and output settings."
-        }
+        if store.displays.isEmpty { return "Connect a display or press ⌘R to check again." }
+        if external.isEmpty { return "Select the built-in screen to adjust its settings." }
         if external.contains(where: { $0.link?.port == nil && store.portAssignments[$0.id] == nil }) {
-            return "Right-click a display to identify its port. Click the display to open its settings."
+            return "Use List to identify a port, or right-click the display on the map."
         }
-        return "Hover over a screen, port or cable for details. Click a screen or connected port to edit settings."
+        return "Hover for details. Select a display or connected port to open its settings."
     }
 
     private var legend: some View {
         let types = machine.sockets.map(\.type).reduce(into: [MacProfile.Connector]()) {
             if !$0.contains($1) { $0.append($1) }
         }
-        return HStack(spacing: 22) {
-            ForEach(types, id: \.self) { type in
-                let amount = machine.sockets.filter { $0.type == type }.count
-                Label("\(amount) × \(type.rawValue)", systemImage: type.isHDMI ? "cable.connector" : "bolt.fill")
-                    .font(.callout.weight(.medium)).foregroundStyle(.secondary)
+        let items = ForEach(types, id: \.self) { type in
+            let amount = machine.sockets.filter { $0.type == type }.count
+            Label("\(amount) × \(type.rawValue)", systemImage: type.symbol)
+                .font(.callout.weight(.medium))
+        }
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 20) { items }.fixedSize()
+            VStack(spacing: 5) { items }
+        }
+    }
+
+    /// A keyboard-friendly alternative to inspecting very small targets and
+    /// right-clicking cables. Use the same resolved ports and readings as the map.
+    private func connections(_ map: ConnectionMap) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                if store.displays.isEmpty {
+                    ContentUnavailableView("No displays found", systemImage: "display",
+                                           description: Text("Connect a display or press ⌘R to check again."))
+                }
+                ForEach(store.displays) { screen in
+                    let node = map.nodes.first { $0.id == screen.id }
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 10) {
+                            Image(systemName: screen.symbol(on: machine))
+                                .font(.title2).foregroundStyle(.supporting).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(screen.navigationName(in: store.displays)).font(.headline)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Text(screen.outputSummary).monospacedDigit().foregroundStyle(.supporting)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 4)
+                            Button("Open Output") { store.navigate(to: .display(screen.id)) }
+                                .accessibilityLabel("Open Output for " + screen.navigationName(in: store.displays))
+                        }
+                        if let node {
+                            Divider()
+                            HStack {
+                                if let port = node.port {
+                                    Text(port.name + " · " + port.position + (node.manual ? " · Assigned" : ""))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                } else {
+                                    Text("Port unknown").foregroundStyle(.supporting)
+                                }
+                                Spacer(minLength: 4)
+                                Menu("Identify Port") { portChoices(node) }.fixedSize()
+                            }
+                            if node.port != nil {
+                                DisclosureGroup("Cable Details") {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        ForEach(Array(info(.cable(node.id), map: map).enumerated()), id: \.offset) { row in
+                                            Text(row.element).fixedSize(horizontal: false, vertical: true)
+                                        }
+                                        Menu("Cable Label") { cableLabels(node) }.fixedSize()
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
+                                }
+                            }
+                        }
+                    }.displayGroup()
+                }
+                if !machine.sockets.isEmpty {
+                    Text("Display Ports").font(.headline).accessibilityAddTraits(.isHeader).padding(.top, 6)
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(machine.sockets) { port in
+                            if port.id != machine.sockets.first?.id { Divider() }
+                            let names = map.nodes.filter { $0.port?.id == port.id }
+                                .map { $0.display.navigationName(in: store.displays) }
+                            DisclosureGroup {
+                                let lines = info(.port(port.id), map: map).dropFirst()
+                                VStack(alignment: .leading, spacing: 5) {
+                                    ForEach(Array(lines.enumerated()), id: \.offset) { row in
+                                        Text(row.element).fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
+                            } label: {
+                                HStack {
+                                    Text(port.name + " · " + port.position)
+                                    Spacer()
+                                    Text(names.isEmpty ? "No display detected" : names.joined(separator: ", "))
+                                        .foregroundStyle(.supporting).multilineTextAlignment(.trailing)
+                                }.fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }.displayGroup()
+                }
             }
-        }.padding(.vertical, 8)
+            .frame(maxWidth: 660, alignment: .leading)
+            .padding(.horizontal, 24).padding(.top, 6).padding(.bottom, 24)
+            .frame(maxWidth: .infinity)
+        }.scrollBounceBehavior(.basedOnSize)
     }
 
     private func graph(_ map: ConnectionMap) -> some View {
         ZStack(alignment: .topLeading) {
-            DeviceDrawing(mac: machine)
+            DeviceDrawing(mac: machine, panelActive: map.panel.map { !$0.inactive || $0.mirrored } ?? false)
+                .shadow(color: .black.opacity(scheme == .dark ? 0.28 : 0.13), radius: 7, y: 5)
                 .frame(width: map.computer.width, height: map.computer.height)
                 .position(x: map.computer.midX, y: map.computer.midY)
             if let panel = map.panel, let path = map.panelPath {
@@ -297,22 +517,22 @@ struct Overview: View {
                     node.cable.stroke(Color.primary.opacity(0.001), style: StrokeStyle(lineWidth: 17))
                         .contentShape(node.cable.strokedPath(.init(lineWidth: 17)))
                         .contextMenu { cableLabels(node) }
-                        .accessibilityLabel("Cable to " + node.display.name)
+                        .accessibilityLabel("Cable to " + node.display.navigationName(in: store.displays))
                         .accessibilityValue(info(.cable(node.id), map: map).joined(separator: ". "))
                 }
                 monitorButton(node)
             }
             ForEach(machine.sockets) { port in
-                if let anchor = map.sockets[port.id] {
-                    portButton(port, map: map).position(anchor)
-                }
+                let region = map.portBounds(port)
+                portButton(port, map: map).position(x: region.midX, y: region.midY)
             }
             if let hovered {
+                let socket: CGPoint? = if case .port(let id) = hovered { map.sockets[id] } else { nil }
                 bubble(info(hovered, map: map))
                     .frame(width: min(245, max(150, map.size.width-16)), alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { bubbleSize = $0 }
-                    .position(ConnectionMap.bubbleCenter(pointer: cursor, box: bubbleSize, in: map.size))
+                    .position(ConnectionMap.bubbleCenter(pointer: cursor, box: bubbleSize, in: map.size, avoiding: socket))
                     .allowsHitTesting(false).accessibilityHidden(true).zIndex(5)
             }
         }
@@ -335,7 +555,7 @@ struct Overview: View {
         let highlighted = hovered == .panel(panel.id)
         return Button {
             hovered = nil
-            store.select(panel.id)
+            store.navigate(to: .display(panel.id))
         } label: {
             local.fill(Color.accentColor.opacity(highlighted ? 0.08 : 0.001))
                 .overlay { if highlighted { local.stroke(Color.accentColor, lineWidth: 2) } }
@@ -351,30 +571,18 @@ struct Overview: View {
 
     private func portButton(_ port: MacProfile.Socket, map: ConnectionMap) -> some View {
         let nodes = map.nodes.filter { $0.port?.id == port.id }
-        let isSide = port.side == .left || port.side == .right
-        let selected = hovered == .port(port.id)
+        let highlighted = selectedPort == port.id || hovered == .port(port.id) || focusedPort == port.id
         let label = info(.port(port.id), map: map)
         return Button {
             hovered = nil
-            if nodes.count == 1, let item = nodes.first { store.select(item.id) }
+            if nodes.count == 1, let item = nodes.first { store.navigate(to: .display(item.id)) }
             else { selectedPort = port.id }
         } label: {
-            ZStack {
-                if selected { Circle().fill(Color.accentColor.opacity(0.15)).frame(width: 26,height: 26) }
-                RoundedRectangle(cornerRadius: port.type.isHDMI ? 2 : 5)
-                    .fill(nodes.isEmpty ? Color(nsColor:.windowBackgroundColor) : Color.accentColor)
-                    .stroke(nodes.isEmpty ? Color.secondary : Color.accentColor, lineWidth: 1.75)
-                    .frame(width: isSide ? 8 : 19, height: isSide ? (port.type.isHDMI ? 19 : 15) : 8)
-                if isSide {
-                    Image(systemName: port.type.isHDMI ? "cable.connector" : "bolt.fill")
-                        .font(.system(size: 11, weight: .medium)).foregroundStyle(nodes.isEmpty ? Color.secondary : Color.accentColor)
-                        .offset(x: port.side == .left ? -15 : 15, y: nodes.isEmpty ? 0 : 10)
-                }
-            }
-            .frame(width: min(25, max(16, map.computer.width*0.082)), height: min(25, max(16, map.computer.width*0.082)))
-            .contentShape(Rectangle())
+            PortMarker(port: port, map: map, connected: !nodes.isEmpty, highlighted: highlighted)
         }
         .buttonStyle(.plain)
+        .focused($focusedPort, equals: port.id)
+        .focusEffectDisabled()
         .accessibilityLabel(port.position + " " + port.name)
         .accessibilityValue(label.dropFirst().joined(separator: ". "))
         .popover(isPresented: Binding(get: { selectedPort == port.id }, set: { if !$0 { selectedPort = nil } })) {
@@ -383,7 +591,10 @@ struct Overview: View {
                     Text(item.element).font(item.offset == 0 ? .headline : .body)
                 }
                 ForEach(nodes) { node in
-                    Button(node.display.name) { selectedPort = nil; store.select(node.id) }
+                    Button(node.display.navigationName(in: store.displays)) {
+                        selectedPort = nil
+                        store.navigate(to: .display(node.id))
+                    }
                 }
             }.frame(width: 235, alignment: .leading).padding()
         }
@@ -392,31 +603,40 @@ struct Overview: View {
     private func monitorButton(_ node: ConnectionMap.Node) -> some View {
         let display = node.display
         let highlighted = hovered == .display(node.id)
-        return Button { store.select(display.id) } label: {
+        return Button { store.navigate(to: .display(display.id)) } label: {
             VStack(spacing: 0) {
-                MonitorOutline().stroke(highlighted ? Color.accentColor : Color.primary.opacity(0.82),
-                                        style: StrokeStyle(lineWidth: highlighted ? 2 : 1.55, lineCap: .round, lineJoin: .round))
+                ScreenIllustration(active: !display.inactive || display.mirrored, highlighted: highlighted)
                     .frame(width: node.face.width, height: node.face.height+12)
-                Text(display.name).font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 6)
-                Text(node.port == nil ? "Port unknown" : (display.link?.now?.short ?? display.current?.rate ?? "Connected"))
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                Text(display.navigationName(in: store.displays)).font(.callout.weight(.semibold))
+                    .lineLimit(1).truncationMode(.middle).padding(.top, 6)
+                Text(node.port == nil ? "Port unknown" : (display.navigationSummary(on: machine) ?? "Connected"))
+                    .font(.subheadline).foregroundStyle(.supporting).lineLimit(1)
             }
             .frame(width: node.hitBox.width, height: node.hitBox.height, alignment: .top)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Configure " + display.name)
+        .accessibilityLabel("Configure " + display.navigationName(in: store.displays))
         .accessibilityValue(display.inputSummary + ". " + (display.link?.advertised?.colorSummary ?? ""))
         .position(x: node.hitBox.midX, y: node.hitBox.midY + 4)
         .contextMenu {
-            Button("Open output settings") { store.select(display.id) }
-            Menu("Identify port") {
-                Button("Automatic") { store.portAssignments[display.id] = nil; store.cableLabels[display.id] = nil }
-                ForEach(machine.sockets) { port in
-                    Button(port.name + " · " + port.position) { store.portAssignments[display.id] = port.id; store.cableLabels[display.id] = nil }
-                }
+            Button("Open Output") { store.navigate(to: .display(display.id)) }
+            Menu("Identify Port") { portChoices(node) }
+            if node.port != nil { Menu("Cable Label") { cableLabels(node) } }
+        }
+    }
+
+    @ViewBuilder private func portChoices(_ node: ConnectionMap.Node) -> some View {
+        Button("Automatic") {
+            store.portAssignments[node.id] = nil
+            store.cableLabels[node.id] = nil
+        }
+        Divider()
+        ForEach(machine.sockets) { port in
+            Button(port.name + " · " + port.position) {
+                store.portAssignments[node.id] = port.id
+                store.cableLabels[node.id] = nil
             }
-            if node.port != nil { Menu("Cable label") { cableLabels(node) } }
         }
     }
 
@@ -424,7 +644,7 @@ struct Overview: View {
         let choices = node.port?.type.isHDMI == true ?
             ["High Speed · 10.2 Gb/s (HDMI 1.4 class)", "Premium High Speed · 18 Gb/s (HDMI 2.0 class)", "Ultra High Speed · 48 Gb/s (HDMI 2.1 class)", "Ultra96 · 96 Gb/s (HDMI 2.2 class)"] :
             ["USB-C · 10 Gb/s", "USB-C · 20 Gb/s", "Thunderbolt 3 · 40 Gb/s", "Thunderbolt 4 · 40 Gb/s", "Thunderbolt 5 · 80 Gb/s"]
-        Button("Use detected information") { store.cableLabels[node.id] = nil }
+        Button("Use Detected Information") { store.cableLabels[node.id] = nil }
         Divider()
         ForEach(choices, id: \.self) { value in
             Button(value) { store.cableLabels[node.id] = value }
@@ -456,7 +676,7 @@ struct Overview: View {
             if let shared = machine.multiLimit, map.nodes.count > 1 { rows.append(shared) }
             if nodes.isEmpty { rows.append("No display detected") }
             for node in nodes.prefix(2) {
-                rows.append(node.display.name + (node.manual ? " · assigned" : ""))
+                rows.append(node.display.navigationName(in: store.displays) + (node.manual ? " · assigned" : ""))
                 rows.append(node.display.outputSummary)
                 if let mode = node.display.current, node.display.link?.now != nil { rows.append("Desktop · " + mode.size + (mode.hiDPI ? " HiDPI" : "")) }
                 if let signal = node.display.currentColor { rows.append(signal.label) }
@@ -482,11 +702,11 @@ struct Overview: View {
             if !node.manual, let forum = link?.advertised?.hdmiForum { rows.append(forum.label) }
             if let now = link?.now { rows.append("Carrying " + now.label) }
             if link?.tunneled == true { rows.append("Tunneled connection") }
-            if store.cableLabels[id] == nil && (node.manual || link?.cableInfo == nil) { rows.append("Right-click to add the rating printed on the cable.") }
+            if store.cableLabels[id] == nil && (node.manual || link?.cableInfo == nil) { rows.append("Use Cable Label to add the rating printed on the cable.") }
             return rows
         case .display(let id):
             guard let display = map.nodes.first(where: { $0.id == id })?.display else { return [] }
-            var rows = [display.name]
+            var rows = [display.navigationName(in: store.displays)]
             if let limit = display.connectionLimit {
                 rows.append("Advertised input · " + limit.advertised.label)
                 rows.append("This connection · " + limit.offered.label)
@@ -513,16 +733,5 @@ struct Overview: View {
         .background(Color(nsColor: .windowBackgroundColor).opacity(opaque ? 1 : 0.92), in: RoundedRectangle(cornerRadius: 16))
         .overlay { RoundedRectangle(cornerRadius: 16).stroke(.quaternary) }
         .shadow(color: .black.opacity(0.17), radius: 13, y: 5)
-    }
-}
-
-struct MonitorOutline: Shape {
-    func path(in rect: CGRect) -> Path {
-        let w = rect.width, h = rect.height-12
-        var p = Path(roundedRect: CGRect(x: 0, y: 0, width: w, height: h), cornerRadius: min(5, w*0.08))
-        p.move(to: CGPoint(x:w*0.44,y:h)); p.addLine(to:CGPoint(x:w*0.44,y:h+9))
-        p.move(to: CGPoint(x:w*0.56,y:h)); p.addLine(to:CGPoint(x:w*0.56,y:h+9))
-        p.move(to: CGPoint(x:w*0.30,y:h+9)); p.addLine(to:CGPoint(x:w*0.70,y:h+9))
-        return p
     }
 }

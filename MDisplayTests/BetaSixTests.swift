@@ -436,7 +436,10 @@ extension BetaFourLayoutTests {
         service.attachPanel()
         let layout = try XCTUnwrap(DisplayLayout(service.scan()))
         let arrange = ArrangementEditor(layout: layout, displays: service.scan()) { _ in XCTFail() }
-        try await render(arrange, size: .init(width: 580, height: 446), title: "Arrange")
+        let arrangeSize = NSHostingView(rootView: arrange).fittingSize
+        XCTAssertEqual(arrangeSize.width, 580, accuracy: 1)
+        XCTAssertLessThanOrEqual(arrangeSize.height, 446)
+        try await render(arrange, size: arrangeSize, title: "Arrange")
         let driver = NightFixture()
         let night = NightShiftSheet(driver: driver)
         let advanced = AdvancedDisplaySettings()

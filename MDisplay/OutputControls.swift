@@ -9,20 +9,25 @@ struct OutputControls: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if display.mirrored, let mirror = MirrorOutputOptions(store.displays, for: display.id) {
-                MirrorOutputControls(store: store, display: display, options: mirror)
-            } else {
-                Group {
-                    if let menu {
-                        ResolutionControls(store: store, display: display, options: menu)
-                            .disabled(store.stagedHDR != nil || (store.stagedFormat != nil && !store.canCombineLinkEdits))
-                    } else {
-                        unavailable
-                    }
-                }
-                .padding(.horizontal, 15).padding(.vertical, 13)
-                .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 16))
+            if let roles = DisplayRoleMenu(store.displays, for: display.id) {
+                DisplayRolePicker(store: store, menu: roles)
+                Divider()
             }
+            Group {
+                if display.mirrored, let mirror = MirrorOutputOptions(store.displays, for: display.id) {
+                    MirrorOutputControls(store: store, display: display, options: mirror)
+                } else if let menu {
+                    ResolutionControls(store: store, display: display, options: menu)
+                        .disabled(store.stagedHDR != nil || (store.stagedFormat != nil && !store.canCombineLinkEdits))
+                } else {
+                    unavailable
+                }
+            }
+            .disabled(store.pendingRole != nil)
+        }
+        .displayGroup()
+
+        VStack(alignment: .leading, spacing: 12) {
             AppearanceControls(store: store, display: display)
             Divider()
             if let physical = menu?.physical, store.pendingOutput?.desktop == nil {
@@ -31,6 +36,8 @@ struct OutputControls: View {
                 ManagedSignalControls(store: store, display: display, otherHDRRate: menu?.otherManagedHDRRate)
             }
         }
+        .displayGroup()
+        .disabled(store.pendingRole != nil)
     }
 
     private var restriction: String {
@@ -55,7 +62,7 @@ struct OutputControls: View {
                 Text("Looks like " + mode.size).font(.callout.weight(.medium)).monospacedDigit()
             }
             Label(restriction, systemImage: "info.circle")
-                .foregroundStyle(.secondary).font(.callout).fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(.supporting).font(.callout).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -99,7 +106,7 @@ struct OutputPickerRow<R: View, Z: View, F: View>: View {
 
     private func field<Content: View>(_ title: String, width: CGFloat, picker: Content) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.callout).foregroundStyle(.secondary).accessibilityHidden(true)
+            Text(title).font(.callout.weight(.medium)).accessibilityHidden(true)
             picker.labelsHidden()
         }.frame(minWidth: width, maxWidth: .infinity, alignment: .leading)
     }
@@ -107,7 +114,6 @@ struct OutputPickerRow<R: View, Z: View, F: View>: View {
 
 private struct ResolutionControls: View {
     @ObservedObject var store: DisplayStore
-    @Environment(\.isEnabled) private var enabled
     @AppStorage(DisplayPresentation.listKey) private var showList = false
     let display: Display
     let options: OutputMenu
@@ -127,32 +133,32 @@ private struct ResolutionControls: View {
             OutputPickerRow(wide: options.rates.contains(where: \.variable),
                             resolution: resolution, density: density, rate: rate)
             HStack(alignment: .firstTextBaseline) {
-                Text("Looks like " + equivalent).font(.callout.weight(.medium)).monospacedDigit()
+                Text("Looks like " + equivalent).font(.headline).monospacedDigit()
                     .accessibilityIdentifier("desktop-equivalent")
                 Spacer(minLength: 6)
                 if let recommended = options.recommended, recommended != selected {
-                    Button("Use recommended") { choose(recommended) }
+                    Button("Use Recommended") { choose(recommended) }
                         .buttonStyle(.link).font(.callout)
                         .help(recommended.summary)
                 }
             }
-            let previews = showList || !enabled ? [] : options.previews
+            let previews = showList ? [] : options.previews
             if previews.count > 1 {
                 ZoomStrip(choices: previews, selection: selected.zoom, swap: swap) { item in
                     choose(options.previewTarget(item))
                 }
             } else if !options.zooms.contains(where: \.hiDPI) {
                 Text("HiDPI isn’t available at this resolution.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(.supporting)
             }
             if options.showsDesktopSizes {
                 Text("Resolution shows desktop sizes. macOS manages the output signal.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.callout).foregroundStyle(.supporting).fixedSize(horizontal: false, vertical: true)
             }
             if let current = options.activeRate, !options.rates.contains(current),
                current.variable || selected.rate.hertz < current.hertz {
                 Text("At this resolution and scale the refresh rate will change to " + selected.rate.label + ".")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.callout).foregroundStyle(.supporting).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -266,16 +272,16 @@ private struct SignalControls: View {
                 Text(choices.otherHDRRates.count == 1
                      ? "Another HDR format is available at " + first.rate.label + ". Choose it in Color format."
                      : "For more HDR formats, choose a different refresh rate in Color format.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.callout).foregroundStyle(.supporting).fixedSize(horizontal: false, vertical: true)
             } else if choices.formats.count == 1 && signal.hdr && !signal.dolby,
                let sdr = options.changingHDR(false), options.selecting(sdr).formats.count > 1 {
                 Text("Only one HDR format is available at this resolution and scale. More formats are available in SDR.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.callout).foregroundStyle(.supporting).fixedSize(horizontal: false, vertical: true)
             }
             if signal != options.active.signal || store.stagedFormat != nil {
                 let warning = formatWarning
                 if !warning.isEmpty {
-                    Text(warning).foregroundStyle(.secondary).font(.callout).fixedSize(horizontal: false, vertical: true)
+                    Text(warning).foregroundStyle(.supporting).font(.callout).fixedSize(horizontal: false, vertical: true)
                 }
             }
             RangeControl(title: "HDR", explanation: hdrHint, id: "hdr-output",
@@ -369,20 +375,20 @@ private struct ManagedSignalControls: View {
                            hint: "macOS hasn’t offered a reversible color change for this mode.", choose: store.stageFormat)
             if pending && catalog != nil {
                 Text("Showing the current signal. Apply or revert to refresh color choices.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.callout).foregroundStyle(.supporting).fixedSize(horizontal: false, vertical: true)
             } else if current == nil && display.restriction == nil {
                 Text("macOS hasn’t listed color choices for this mode. Press ⌘R to check again or try another refresh rate.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.callout).foregroundStyle(.supporting).fixedSize(horizontal: false, vertical: true)
             } else if !pending, display.hdrActive, catalog?.source == .windowServer, let otherHDRRate {
                 Text("For more HDR formats, apply " + otherHDRRate.label + " first, then open Color format.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.callout).foregroundStyle(.supporting).fixedSize(horizontal: false, vertical: true)
             } else if display.hdrActive && canSwitchHDR && catalog?.options.count == 1,
                       let mode = display.current, let choices = display.link?.colorsByMode[mode.id],
                       choices.filter({ !$0.hdr }).count > 1 {
-                Text("Turn off HDR for more color formats.").font(.callout).foregroundStyle(.secondary)
+                Text("Turn off HDR for more color formats.").font(.callout).foregroundStyle(.supporting)
             }
             if let target = store.stagedFormat {
-                Text(signalWarning(target)).foregroundStyle(.secondary).font(.callout)
+                Text(signalWarning(target)).foregroundStyle(.supporting).font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
             }
             RangeControl(title: "HDR", explanation: hdrHint, id: "hdr-output",
@@ -428,7 +434,7 @@ struct AppearanceControls: View {
                     }
                     .labelsHidden().frame(width: 148, alignment: .trailing).disabled(!display.rotatable)
                     .accessibilityIdentifier("display-rotation")
-                } else { Text("Unavailable").foregroundStyle(.secondary) }
+                } else { Text("Unavailable").foregroundStyle(.supporting) }
             }
             HStack {
                 Text("Color profile")
@@ -444,7 +450,7 @@ struct AppearanceControls: View {
                     .labelsHidden().frame(maxWidth: 285, alignment: .trailing)
                     .disabled(profiles.options.count < 2).accessibilityIdentifier("color-profile")
                     .help("ColorSync profile for this display. Select the monitor’s own profile to restore its default.")
-                } else { Text("Unavailable").foregroundStyle(.secondary) }
+                } else { Text("Unavailable").foregroundStyle(.supporting) }
             }
         }
         .disabled(display.restriction != nil || store.manual != nil || store.stagedFormat != nil || store.stagedHDR != nil)
@@ -464,7 +470,7 @@ struct RangeControl: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                 if let explanation {
-                    Text(explanation).font(.callout).foregroundStyle(.secondary)
+                    Text(explanation).font(.callout).foregroundStyle(.supporting)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -476,71 +482,95 @@ struct RangeControl: View {
     }
 }
 
-/// Each miniature is a button for a real CG desktop. The sample window and
-/// text scale together, like the small previews in macOS Displays settings.
+/// Each thumbnail stands for a real mode. Only the sample window changes
+/// size, so the same amount of text remains visible at both ends of the scale.
 struct ZoomStrip: View {
     let choices: [DesktopZoom]
     let selection: DesktopZoom
     let swap: Bool
     let choose: (DesktopZoom) -> Void
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var scheme
     @State private var hovered: DesktopZoom?
 
     var body: some View {
         VStack(spacing: 7) {
-            HStack(spacing: 4) {
+            HStack(spacing: 8) {
                 ForEach(choices, id: \.self) { zoom in
                     if zoom != choices.first { Spacer(minLength: 0) }
                     let active = zoom == selection
                     let equivalent = swap ? "\(zoom.height) × \(zoom.width)" : zoom.equivalent
                     let label = (zoom.hiDPI ? zoom.label : "HiDPI off") + " · Looks like " + equivalent
                     Button { choose(zoom) } label: {
-                        miniature(zoom)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .stroke(active ? Color.accentColor : .primary.opacity(hovered == zoom ? 0.6 : 0.18),
-                                            lineWidth: active ? (contrast == .increased ? 3 : 2.5) : 0.7)
-                            }
-                            .padding(3)
+                        miniature(zoom, selected: active)
+                            .frame(minWidth: 46, maxWidth: 98)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .onHover { hovered = $0 ? zoom : nil }
+                    .onHover { inside in hovered = inside ? zoom : nil }
                     .help(label)
                     .accessibilityLabel(label)
                     .accessibilityAddTraits(active ? [.isSelected] : [])
                     .accessibilityIdentifier("preview-\(zoom.width)-\(zoom.height)-\(zoom.hiDPI)")
                 }
-            }.padding(.horizontal, 10)
-            HStack(spacing: 7) {
+            }
+            HStack {
                 Text("Larger Text")
-                Rectangle().fill(.secondary.opacity(0.45)).frame(height: 0.6)
+                Spacer(minLength: 4)
+                if let hovered {
+                    let size = swap ? "\(hovered.height) × \(hovered.width)" : hovered.equivalent
+                    Text(size).monospacedDigit().lineLimit(1).accessibilityHidden(true)
+                    Spacer(minLength: 4)
+                }
                 Text("More Space")
-            }.font(.caption).foregroundStyle(.secondary)
+            }.font(.callout).foregroundStyle(.supporting)
         }
     }
 
-    private func miniature(_ zoom: DesktopZoom) -> some View {
-        let factor = min(3.8, max(0.85, zoom.factor))
-        let diameter = 4.4 * factor
+    private func miniature(_ zoom: DesktopZoom, selected: Bool) -> some View {
+        let outline = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        let amount = min(1, max(0, (zoom.factor - 1) / 1.65))
+        let highlighted = hovered == zoom || contrast == .increased
         return Canvas { context, size in
-            let border = 7.85 * factor
+            let rect = CGRect(origin: .zero, size: size)
+            let shape = Path(roundedRect: rect, cornerRadius: 6, style: .continuous)
+            DisplayArtwork.paint(shape, in: context, builtIn: true)
+            let w = size.width * (0.51 + 0.36 * amount)
+            let h = size.height * (0.55 + 0.32 * amount)
+            let window = CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h)
+            let frame = Path(roundedRect: window, cornerRadius: 3, style: .continuous)
+            let paper = scheme == .dark ? Color(white: 0.18) : .white
+            context.fill(frame, with: .color(paper))
+            context.stroke(frame, with: .color(.primary.opacity(0.25)), lineWidth: 0.6)
+            let dot = min(w / 10, h * 0.09)
             for (index, color) in [Color.red, .yellow, .green].enumerated() {
-                let frame = CGRect(x: 2.9 * factor + Double(index) * diameter * 1.6,
-                                   y: (border - diameter) / 2, width: diameter, height: diameter)
-                context.fill(Path(ellipseIn: frame), with: .color(color.opacity(0.84)))
+                let origin = CGPoint(x: window.minX + dot * (1 + CGFloat(index) * 1.6), y: window.minY + dot * 0.85)
+                context.fill(Path(ellipseIn: CGRect(origin: origin, size: CGSize(width: dot, height: dot))),
+                             with: .color(color))
             }
-            context.fill(Path(CGRect(x: 0, y: border, width: size.width, height: 0.5)),
-                         with: .color(.secondary.opacity(0.35)))
-            let paragraph = Text("Every detail comes into focus. Choose a comfortable size for your desktop and enjoy a clearer view of your work.")
-                .font(.system(size: 4.45 * factor)).foregroundStyle(.primary)
-            context.draw(paragraph, in: CGRect(x: 2.7 * factor, y: border + 1.4 * factor,
-                                                width: 43 * factor, height: 76 * factor))
+            let bar = CGRect(x: window.minX, y: window.minY + h * 0.25, width: w, height: 0.6)
+            context.fill(Path(bar), with: .color(.primary.opacity(0.18)))
+            let sample = Text("Aa").font(.system(size: min(h * 0.54, w * 0.58), weight: .medium))
+            context.draw(sample, at: CGPoint(x: window.midX, y: window.minY + h * 0.61))
         }
-        .frame(width: 46, height: 46)
-        .background(Color(nsColor: .textBackgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .shadow(color: .black.opacity(0.12), radius: 1.6, y: 1)
+        .frame(height: 52)
+        .padding(4)
+        .overlay {
+            if selected {
+                outline.strokeBorder(Color.accentColor, lineWidth: contrast == .increased ? 3.5 : 2.5)
+            } else if highlighted {
+                outline.strokeBorder(Color.primary.opacity(0.58), lineWidth: 1.5)
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if selected {
+                Image(systemName: "checkmark.circle.fill").symbolRenderingMode(.palette)
+                    .foregroundStyle(Color.white, Color.accentColor)
+                    .font(.title3.weight(.semibold))
+                    .background(Circle().fill(.white).padding(-1))
+                    .offset(x: 2, y: 1)
+            }
+        }
         .accessibilityHidden(true)
     }
 }

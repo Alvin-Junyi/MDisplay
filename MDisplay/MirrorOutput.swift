@@ -207,12 +207,11 @@ struct MirrorOutputControls: View {
             Text(options.targets.isEmpty
                  ? "No other reversible resolution fits this source and signal format."
                  : "Only this monitor’s signal changes. The source controls the shared desktop and zoom. A different aspect ratio may add black bars.")
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.callout).foregroundStyle(.supporting).fixedSize(horizontal: false, vertical: true)
             if selected != options.active && display.link?.needsReview(selected) == true {
                 Label("The driver flags this color depth for review.", systemImage: "exclamationmark.triangle")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(.supporting)
             }
         }
-        .padding(15).background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 16))
     }
 }

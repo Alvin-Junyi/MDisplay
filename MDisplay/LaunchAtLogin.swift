@@ -60,27 +60,50 @@ final class LaunchAtLogin: ObservableObject {
     func openSettings() { service.openSettings() }
 }
 
-struct LaunchAtLoginSection: View {
+struct GeneralSettingsSection: View {
+    @Binding var appearance: AppAppearance
     @StateObject private var item = LaunchAtLogin()
+
+    private var appearancePicker: some View {
+        Picker("App appearance", selection: $appearance) {
+            Text("Light").tag(AppAppearance.light)
+            Text("Dark").tag(AppAppearance.dark)
+            Text("Follow System").tag(AppAppearance.system)
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .accessibilityIdentifier("app-appearance")
+        .help("Choose how MDisplay looks or follow the appearance set in macOS.")
+    }
 
     var body: some View {
         Section {
-            Toggle("Launch at macOS startup", isOn: Binding(get: { item.registered }, set: item.setEnabled))
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text("App appearance").fixedSize()
+                    Spacer(minLength: 12)
+                    appearancePicker
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("App appearance")
+                    appearancePicker
+                }
+            }
+            Toggle("Launch at login", isOn: Binding(get: { item.registered }, set: item.setEnabled))
                 .accessibilityIdentifier("launch-at-login")
             if let error = item.error {
-                Text(error).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(error).foregroundStyle(.supporting).fixedSize(horizontal: false, vertical: true)
             }
             if item.needsApproval {
                 Label("Allow MDisplay in Login Items to finish setup.", systemImage: "exclamationmark.circle")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.supporting)
             }
             if item.needsApproval || item.error != nil {
                 Button("Open Login Items…") { item.openSettings() }
             }
         } header: {
-            Text("General")
-        } footer: {
-            Text("Open MDisplay automatically when you log in to this Mac.")
+            Label("General", systemImage: "gearshape")
         }
         .onAppear { item.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

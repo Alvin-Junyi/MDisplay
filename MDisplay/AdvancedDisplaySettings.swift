@@ -34,16 +34,17 @@ struct AdvancedDisplaySettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
             Label("Advanced", systemImage: "slider.horizontal.3")
-                .font(.title2.weight(.semibold))
-            Text("Resolution choices in MDisplay").font(.headline)
-            preference("Show resolutions as a list", isOn: $list, id: "display-resolution-list",
-                       detail: "Use a list for the built-in display and hide the zoom thumbnails on external displays.")
-            preference("Show all built-in resolutions", isOn: $all, id: "display-all-panel-sizes",
-                       detail: "Include additional sizes reported by macOS. Some use lower pixel density or add black bars.")
-            Divider()
-            Text("Link to Mac or iPad").font(.headline)
-            Text("Apple manages which nearby devices can share your keyboard and pointer through Universal Control.")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 12) {
+                preference("Show resolutions as a list", isOn: $list, id: "display-resolution-list",
+                           detail: "Use a list for the built-in display and hide scale previews on external displays.")
+                Divider()
+                preference("Show all built-in resolutions", isOn: $all, id: "display-all-panel-sizes",
+                           detail: "Some additional sizes may look less sharp or add black bars.")
+            }.displayGroup(inset: 12)
+            Text("Universal Control").font(.headline)
+            Text("Share your keyboard and pointer with a nearby Mac or iPad.")
+                .font(.callout).foregroundStyle(.supporting)
             HStack {
                 OpenDisplaysButton(title: "Universal Control in System Settings…", section: .advanced)
                     .buttonStyle(.link)
@@ -59,7 +60,7 @@ struct AdvancedDisplaySettings: View {
         HStack(alignment: .top, spacing: 20) {
             VStack(alignment: .leading, spacing: 5) {
                 Text(title)
-                Text(detail).font(.callout).foregroundStyle(.secondary)
+                Text(detail).font(.callout).foregroundStyle(.supporting)
             }
             Spacer(minLength: 0)
             Toggle(title, isOn: isOn).labelsHidden().accessibilityIdentifier(id).accessibilityHint(detail)

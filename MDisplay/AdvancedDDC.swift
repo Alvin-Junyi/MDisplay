@@ -74,7 +74,7 @@ struct AdvancedDDC: View {
                 VStack(alignment: .leading, spacing: 12) {
                     if display.hdrActive {
                         Text("Picture controls are paused in HDR. Switch to SDR to check the monitor.")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.supporting)
                     } else {
                         HStack {
                             if checking {
@@ -82,13 +82,13 @@ struct AdvancedDDC: View {
                                 Text("Checking monitor controls…")
                             } else {
                                 Text(readings.isEmpty ? "Monitor controls" : "Changes apply on release and may persist on the monitor.")
-                                    .font(.callout).foregroundStyle(.secondary)
+                                    .font(.callout).foregroundStyle(.supporting)
                                 Spacer()
-                                Button("Check again") { request = UUID() }.disabled(editing != nil)
+                                Button("Check Again") { request = UUID() }.disabled(editing != nil)
                             }
                         }
                         if let issue {
-                            Text(issue).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            Text(issue).foregroundStyle(.supporting).fixedSize(horizontal: false, vertical: true)
                         }
                         ForEach(readings) { reading in
                             MonitorSlider(reading: reading, name: display.name, previous: undo[reading.feature]) {
@@ -162,10 +162,19 @@ private struct MonitorSlider: View {
                 return true
             }
             Text("\(reading.level.value(at: draft ?? reading.level.percent)) / \(reading.level.maximum)")
-                .monospacedDigit().foregroundStyle(.secondary).frame(minWidth: 69, alignment: .trailing)
+                .monospacedDigit().foregroundStyle(.supporting).frame(minWidth: 69, alignment: .trailing)
             Button("Undo", systemImage: "arrow.uturn.backward") {
                 if let previous { change(previous) }
             }.labelStyle(.iconOnly).help("Undo " + reading.feature.title).disabled(previous == nil)
         }
     }
 }
+
+#if DEBUG
+extension AdvancedDDC {
+    init(previewExpanded store: DisplayStore, display: Display) {
+        self.init(store: store, display: display)
+        _expanded = State(initialValue: true)
+    }
+}
+#endif

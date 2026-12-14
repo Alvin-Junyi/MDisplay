@@ -49,9 +49,14 @@ struct PanelControls: View {
 
     var body: some View {
         if let state = selected, let sizes = PanelSizes(screen, selection: state.mode, showAll: showAll) {
-            resolution(sizes).disabled(disabled)
-            BrightnessControl(store: store, display: screen)
-            Group {
+            VStack(alignment: .leading, spacing: 14) {
+                if let roles = DisplayRoleMenu(store.displays, for: screen.id) {
+                    DisplayRolePicker(store: store, menu: roles)
+                    Divider()
+                }
+                resolution(sizes).disabled(disabled)
+            }.displayGroup()
+            VStack(alignment: .leading, spacing: 12) {
                 lighting(state)
                 Divider()
                 profile(state)
@@ -67,8 +72,7 @@ struct PanelControls: View {
                     .disabled(sizes.rates.count < 2)
                     .accessibilityIdentifier("built-in-rate")
                 }
-            }.disabled(disabled)
-            Divider()
+            }.displayGroup().disabled(disabled)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 9) {
                     tvButton
@@ -95,11 +99,11 @@ struct PanelControls: View {
     private func resolution(_ sizes: PanelSizes) -> some View {
         VStack(alignment: .leading, spacing: 11) {
             HStack {
-                Text("Looks like " + sizes.label(sizes.selected)).font(.callout.weight(.medium)).monospacedDigit()
+                Text("Looks like " + sizes.label(sizes.selected)).font(.headline).monospacedDigit()
                     .accessibilityIdentifier("built-in-equivalent")
                 Spacer(minLength: 8)
                 if !showList && sizes.sizes.count > sizes.previews.count {
-                    Menu("More sizes") {
+                    Menu("More Sizes") {
                         ForEach(sizes.sizes) { size in
                             Button(sizes.label(size)) { stage(.desktop(size)) }
                         }
@@ -107,7 +111,7 @@ struct PanelControls: View {
                     .fixedSize()
                 } else if let standard = sizes.standard, !standard.sameSize(as: sizes.selected),
                           let best = sizes.sizes.first(where: { $0.sameSize(as: standard) }) {
-                    Button("Use default") { stage(.desktop(best)) }.buttonStyle(.link).font(.callout)
+                    Button("Use Default") { stage(.desktop(best)) }.buttonStyle(.link).font(.callout)
                 }
             }
             if showList {
@@ -120,7 +124,7 @@ struct PanelControls: View {
                                     HStack {
                                         Text(sizes.label(mode)).monospacedDigit()
                                         Spacer()
-                                        if !mode.hiDPI { Text("Low resolution").font(.callout).foregroundStyle(.secondary) }
+                                        if !mode.hiDPI { Text("Low resolution").font(.callout).foregroundStyle(.supporting) }
                                         if chosen { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
                                     }
                                     .padding(.horizontal, 9).padding(.vertical, 5).contentShape(Rectangle())
@@ -145,11 +149,9 @@ struct PanelControls: View {
             }
             if let standard = sizes.standard, !standard.sameSize(as: sizes.selected) {
                 Text("Using a scaled resolution may affect performance.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(.supporting)
             }
         }
-        .padding(.horizontal, 15).padding(.vertical, 13)
-        .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 16))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Built-in display size")
     }
@@ -168,7 +170,7 @@ struct PanelControls: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("True Tone")
                     Text("Adjust colors to the light around you. This can also affect compatible external displays.")
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.callout).foregroundStyle(.supporting).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 Toggle("True Tone", isOn: Binding(get: { enabled }, set: { stage(.trueTone($0)) }))
@@ -179,7 +181,7 @@ struct PanelControls: View {
             let items = [preset.blocksAutomatic ? "automatic brightness" : nil,
                          preset.blocksTone ? "True Tone" : nil, preset.blocksNightShift ? "Night Shift" : nil].compactMap { $0 }
             Text("This preset disables " + items.formatted(.list(type: .and)) + ".")
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.callout).foregroundStyle(.supporting).fixedSize(horizontal: false, vertical: true)
         } else if state.automatic == nil || state.trueTone == nil {
             OpenDisplaysButton(title: "Brightness and color in System Settings…", section: .lighting)
                 .buttonStyle(.link).disabled(store.hasOutputEdits)

@@ -16,6 +16,8 @@ xcuserdata/
 
 # Local notes, captures and signing material
 /Private/
+# Project-local design references, excluded from source releases
+/.agents/skills/apple-design/
 .env
 .env.*
 *.mobileprovision

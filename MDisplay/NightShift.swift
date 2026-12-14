@@ -160,15 +160,17 @@ struct NightShiftSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label("Night Shift", systemImage: "moon.stars.fill").font(.title2.weight(.semibold))
+            Label("Night Shift", systemImage: "moon.stars.fill").font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
             Text("Warmer colors apply across supported displays on this Mac.")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(.supporting)
             if let current, current.available, let value = Binding($draft) {
                 controls(value)
+                    .displayGroup(inset: 12)
                     .disabled(saving)
                 if failed {
                     Text("macOS didn’t confirm your changes. Review the refreshed settings before trying again.")
-                        .foregroundStyle(.secondary).font(.callout)
+                        .foregroundStyle(.supporting).font(.callout)
                 }
                 HStack {
                     Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -205,7 +207,7 @@ struct NightShiftSheet: View {
             }
             if !state.wrappedValue.solar {
                 Text("Sunset to Sunrise requires macOS Location Services for time zone and system customization.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.supporting)
             }
             if state.wrappedValue.schedule == .custom {
                 HStack {
@@ -215,7 +217,7 @@ struct NightShiftSheet: View {
                 }
                 .environment(\.timeZone, TimeZone(secondsFromGMT: 0)!)
                 if state.wrappedValue.start == state.wrappedValue.end {
-                    Text("Choose different start and end times.").font(.caption).foregroundStyle(.orange)
+                    Label("Choose different start and end times.", systemImage: "exclamationmark.triangle").font(.callout)
                 }
             }
             Divider()
@@ -229,7 +231,7 @@ struct NightShiftSheet: View {
             Slider(value: Binding(get: { Double(state.wrappedValue.strength) }, set: { state.wrappedValue.strength = Int($0.rounded()) }),
                    in: 0...1000) { Text("Color temperature") }
                 .labelsHidden().accessibilityIdentifier("night-shift-strength")
-            HStack { Text("Less Warm"); Spacer(); Text("More Warm") }.font(.caption).foregroundStyle(.secondary)
+            HStack { Text("Less Warm"); Spacer(); Text("More Warm") }.font(.callout).foregroundStyle(.supporting)
         }
     }
 

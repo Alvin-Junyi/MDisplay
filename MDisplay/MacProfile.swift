@@ -12,6 +12,13 @@ struct MacProfile: Equatable {
         case usb = "USB-C · DisplayPort", tb3 = "Thunderbolt / USB 4", tb4 = "Thunderbolt 4", tb5 = "Thunderbolt 5"
         case hdmi20 = "HDMI 2.0", hdmi21 = "HDMI 2.1", hdmi = "HDMI", usbUnknown = "USB-C"
         var isHDMI: Bool { self == .hdmi20 || self == .hdmi21 || self == .hdmi }
+        var symbol: String {
+            switch self {
+            case .hdmi20, .hdmi21, .hdmi: "cable.connector.video"
+            case .tb3, .tb4, .tb5: "bolt.fill"
+            case .usb, .usbUnknown: "cable.connector"
+            }
+        }
         var transport: String {
             switch self {
             case .usb: return "DisplayPort 1.4 · USB 3"
@@ -47,7 +54,9 @@ struct MacProfile: Equatable {
         switch body {
         case .iMac: return "Top view"
         case .mini, .miniWide: return "Rear view"
-        case .studio: return "Rear and front"
+        case .studio, .rack: return "Rear and front"
+        case .tower: return "Rear and top"
+        case .unknown: return "Port positions unknown"
         default: return nil
         }
     }

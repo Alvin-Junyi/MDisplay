@@ -302,18 +302,21 @@ final class LayoutTests: XCTestCase {
             XCTAssertLessThanOrEqual(host.fittingSize.width, size.width + 1)
             let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
             host.cacheDisplay(in: host.bounds, to: bitmap)
-            // The sidebar's accessibility nodes were present even when macOS painted
-            // a blank column. Check actual contrasting ink inside the sidebar too.
+            // Sample only the title of the first selected row. SF Symbols, dividers and
+            // subtitles can still paint correctly while every title is black on black.
+            let sx = CGFloat(bitmap.pixelsWide) / host.bounds.width
+            let sy = CGFloat(bitmap.pixelsHigh) / host.bounds.height
             var ink = 0
-            for x in stride(from: 18, to: bitmap.pixelsWide / 5, by: 3) {
-                for y in stride(from: 24, to: bitmap.pixelsHigh - 24, by: 3) {
-                    guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
-                    if scheme == .dark ? color.brightnessComponent > 0.53 : color.brightnessComponent < 0.52 {
-                        if color.alphaComponent > 0.6 { ink += 1 }
+            for x in stride(from: Int(52 * sx), to: Int(155 * sx), by: 2) {
+                for y in stride(from: Int(13 * sy), to: Int(43 * sy), by: 2) {
+                    guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                    let light = color.redComponent * 0.213 + color.greenComponent * 0.715 + color.blueComponent * 0.072
+                    if color.alphaComponent > 0.6 && (scheme == .dark ? light > 0.62 : light < 0.44) {
+                        ink += 1
                     }
                 }
             }
-            XCTAssertGreaterThan(ink, 32, "The \(scheme) sidebar must render before navigation.")
+            XCTAssertGreaterThan(ink, 12, "The \(scheme) sidebar title must be legible before navigation.")
             // Keep the host display's color profile out of shareable screenshots.
             let rgb = try XCTUnwrap(bitmap.converting(to: .sRGB, renderingIntent: .default))
             let png = try XCTUnwrap(rgb.representation(using: .png, properties: [:]))

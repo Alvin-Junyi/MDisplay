@@ -255,12 +255,7 @@ struct DisplayRoleMenu {
         }
         var names = [Display.Identity: String]()
         for screen in participants {
-            let duplicates = participants.filter { $0.name == screen.name && !$0.builtIn }
-            var name = screen.builtIn ? "Built-in Display" : screen.name
-            if !screen.builtIn, duplicates.count > 1, let index = duplicates.firstIndex(where: { $0.id == screen.id }) {
-                name += " (\(index + 1))"
-            }
-            names[screen.id] = name
+            names[screen.id] = screen.builtIn ? "Built-in Display" : screen.navigationName(in: displays)
         }
         let sources = participants.map(\.id).filter { $0 != id && layout.roots.contains($0) }
         let alternate = sources.first
@@ -418,10 +413,10 @@ struct DisplayRolePicker: View {
             }
             if let change = store.pendingRole {
                 Text(change.explanation)
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.callout).foregroundStyle(.supporting).fixedSize(horizontal: false, vertical: true)
             } else if store.hasModeEdits {
                 Text("Apply or revert the output settings before changing Use as.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.callout).foregroundStyle(.supporting).fixedSize(horizontal: false, vertical: true)
             }
         }
     }

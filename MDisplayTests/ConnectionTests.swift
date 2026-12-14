@@ -331,7 +331,7 @@ final class OutlineTests: XCTestCase {
     }
 
     #if DEBUG
-    @MainActor func testOverviewWithLowerLeftUSBAndRightHDMI() throws {
+    @MainActor func testOverviewWithLowerLeftUSBAndRightHDMI() async throws {
         let backend = BetaFiveDisplays()
         backend.attachPanel()
         let fourK = SignalTiming(width: 3840, height: 2160, hz: 60)
@@ -359,13 +359,9 @@ final class OutlineTests: XCTestCase {
         XCTAssertTrue(view.info(.port(1), map: map).contains("Landscape A"))
         XCTAssertTrue(view.info(.port(0), map: map).contains("No display detected"))
         XCTAssertTrue(view.info(.port(2), map: map).contains("Portrait B"))
-        let image = ImageRenderer(content: view.frame(width: 670, height: 536)
-            .background(Color.white).environment(\.colorScheme, .light))
-        image.scale = 2
-        let attachment = XCTAttachment(image: try XCTUnwrap(image.nsImage))
-        attachment.name = "Diagram LowerLeft"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        // The Map/List picker is a native segmented control. ImageRenderer
+        // substitutes a placeholder for AppKit views, so host the entire view.
+        try await render(view, size: .init(width: 670, height: 536), title: "Diagram LowerLeft")
     }
 
     @MainActor func testOverviewAndPointerCardLayouts() async throws {
@@ -387,14 +383,7 @@ final class OutlineTests: XCTestCase {
             }
             let view = part.map { Overview(store: store, inspecting: $0, pointer: CGPoint(x: 520, y: 205)) } ??
                 Overview(store: store)
-            let renderer = ImageRenderer(content: view.frame(width: 670, height: 536)
-                .background(Color.white).environment(\.colorScheme, .light))
-            let image = try XCTUnwrap(renderer.nsImage)
-            XCTAssertEqual(image.size.width, 670)
-            let attachment = XCTAttachment(image: image)
-            attachment.name = "Diagram " + label
-            attachment.lifetime = .keepAlways
-            add(attachment)
+            try await render(view, size: .init(width: 670, height: 536), title: "Diagram " + label)
         }
     }
     #endif

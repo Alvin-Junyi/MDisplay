@@ -415,7 +415,10 @@ final class BetaThreeIndicatorTests: XCTestCase {
         let image = try XCTUnwrap(renderer.nsImage)
         XCTAssertEqual(image.size.width, size.width + 56, accuracy: 1)
         XCTAssertEqual(image.size.height, size.height * 4 + 110, accuracy: 1)
-        let attachment = XCTAttachment(image: image)
+        let bitmap = NSBitmapImageRep(cgImage: try XCTUnwrap(renderer.cgImage))
+        let rgb = try XCTUnwrap(bitmap.converting(to: .sRGB, renderingIntent: .default))
+        let png = try XCTUnwrap(rgb.representation(using: .png, properties: [:]))
+        let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
         attachment.name = "Brightness HUD"
         attachment.lifetime = .keepAlways
         add(attachment)

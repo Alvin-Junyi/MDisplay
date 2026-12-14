@@ -14,10 +14,12 @@ struct EditActionBar: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            if changed {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Preview changes for 15 seconds").font(.headline)
                 Text("The display may briefly go dark.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.callout).foregroundStyle(.supporting)
             }
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button("Revert") { store.discardEdits() }
                 .buttonStyle(.bordered)
@@ -29,13 +31,11 @@ struct EditActionBar: View {
                 Task { await store.applyEdits(on: display.id) }
             }
             .buttonStyle(.borderedProminent)
-            .tint(canApply ? Color.blue : Color.gray)
             .disabled(!canApply)
             .help("Try these settings for 15 seconds")
             .accessibilityIdentifier("apply-display-edits")
         }
         .controlSize(.large)
-        .padding(.horizontal, 22).padding(.vertical, 14)
     }
 }
 
@@ -46,35 +46,40 @@ struct DisplayConfirmation: View {
     var body: some View {
         if let pending = store.preview {
             let remaining = store.seconds == 1 ? "1 second" : "\(store.seconds) seconds"
-            VStack(spacing: 17) {
-                ZStack {
-                    Circle().stroke(.secondary.opacity(0.16), lineWidth: 4)
-                    Circle().trim(from: 0, to: CGFloat(store.seconds) / 15)
-                        .stroke(.blue, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    Text("\(store.seconds)").font(.system(size: 25, weight: .medium, design: .rounded))
-                        .monospacedDigit()
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 15) {
+                    ZStack {
+                        Circle().stroke(.secondary.opacity(0.18), lineWidth: 4)
+                        Circle().trim(from: 0, to: CGFloat(store.seconds) / 15)
+                            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                        Text("\(store.seconds)").font(.system(.title, design: .rounded, weight: .semibold))
+                            .monospacedDigit()
+                    }
+                    .frame(width: 54, height: 54)
+                    .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Keep these display settings?")
+                            .font(.title3.weight(.semibold))
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("display-confirmation")
+                        Text(store.confirmed
+                             ? "Unless you choose Keep, MDisplay will try to restore the previous settings in \(remaining)."
+                             : "Checking the display. MDisplay will try to restore the previous settings in \(remaining).")
+                            .font(.callout).foregroundStyle(.supporting).monospacedDigit()
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-                .frame(width: 64, height: 64)
-                .accessibilityHidden(true)
-                VStack(spacing: 7) {
-                    Text("Keep these display settings?")
-                        .font(.title3.weight(.semibold))
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("display-confirmation")
+                VStack(alignment: .leading, spacing: 7) {
                     if let screen = store.selected, screen.id == pending.id {
-                        Text(screen.name).font(.headline).lineLimit(2)
+                        Label(screen.navigationName(in: store.displays), systemImage: screen.symbol(on: store.computer))
+                            .font(.headline).lineLimit(2)
                     }
                     Text(pending.summary)
-                        .foregroundStyle(.secondary).monospacedDigit()
+                        .monospacedDigit().lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                Text(store.confirmed
-                     ? "Your previous settings will return in \(remaining) unless you choose Keep."
-                     : "Checking the display. Reverting in \(remaining).")
-                    .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                .displayGroup()
                 HStack(spacing: 12) {
                     Button { store.revert() } label: {
                         Text("Revert").frame(maxWidth: .infinity)
@@ -84,14 +89,14 @@ struct DisplayConfirmation: View {
                     Button { store.keep() } label: {
                         Text("Keep").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent).tint(.blue)
+                    .buttonStyle(.borderedProminent)
                     .disabled(!store.confirmed || store.seconds <= 0)
                     .accessibilityIdentifier("keep-display-preview")
                 }
                 .controlSize(.large)
             }
-            .padding(26)
-            .frame(width: 398)
+            .padding(22)
+            .frame(width: 410)
         }
     }
 }

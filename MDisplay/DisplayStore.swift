@@ -48,9 +48,13 @@ final class DisplayStore: ObservableObject {
         }
     }
 
+    @Published var navigationHistory = DisplayHistory()
     @Published private(set) var displays: [Display] = [] {
         didSet {
             optionCache = nil
+            if oldValue.map(\.id) != displays.map(\.id) {
+                navigationHistory.removeDisconnected(displays)
+            }
             levels.synchronize(displays)
         }
     }
@@ -180,6 +184,9 @@ final class DisplayStore: ObservableObject {
         self.clock = clock
         self.preferences.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &updates)
         self.levels.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &updates)
+        if observe {
+            self.preferences.bindAppearance(to: .shared).store(in: &updates)
+        }
         refresh()
         guard observe || backlight != nil else { return }
         keys.screens = { [weak self] in
@@ -268,10 +275,12 @@ final class DisplayStore: ObservableObject {
         followWithColor = nil
     }
 
-    func select(_ id: Display.Identity?) {
+    func select(_ id: Display.Identity?, preservingEdits: Bool = false) {
         guard !locked, let id, displays.contains(where: { $0.id == id }) else { return }
         cancelArrangement()
-        focus(id)
+        // Returning from Overview or Settings can resume the draft for this screen.
+        // A new display or an explicit restore still starts with a fresh selection.
+        if !preservingEdits || selection != id || !hasOutputEdits { focus(id) }
         overview = false
         showingSettings = false
         message = nil

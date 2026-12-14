@@ -46,7 +46,7 @@ struct BrightnessIndicator: View {
             VStack(alignment: .leading, spacing: 5) {
                 if let name {
                     Text(name)
-                        .font(.system(size: level == nil ? 12 : 11, weight: .semibold))
+                        .font((level == nil ? Font.callout : Font.subheadline).weight(.semibold))
                         .lineLimit(level == nil ? 2 : 1).truncationMode(.middle)
                 }
                 if let level {
@@ -72,8 +72,8 @@ struct BrightnessIndicator: View {
             } else {
                 // Keep the sun and rail legible over a white page as well as a dark desktop.
                 ZStack {
-                    Capsule().fill(Color(white: 0.055).opacity(0.48))
                     Color.clear.glassEffect(.clear, in: .capsule)
+                    Capsule().fill(Color(white: 0.055).opacity(0.65))
                 }
             }
         }

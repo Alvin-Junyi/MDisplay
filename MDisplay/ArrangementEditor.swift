@@ -9,6 +9,8 @@ struct ArrangementEditor: View {
     let apply: (DisplayRoleChange) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.colorSchemeContrast) private var contrast
     @State private var draft: DisplayLayout
     @State private var selected: ID
     @State private var dragging: ID?
@@ -29,16 +31,15 @@ struct ArrangementEditor: View {
     private func title(_ id: ID) -> String {
         guard let item = displays.first(where: { $0.id == id }) else { return "Display" }
         if item.builtIn { return "Built-in Display" }
-        let same = displays.filter { $0.name == item.name }.sorted { $0.id.number < $1.id.number }
-        guard same.count > 1, let index = same.firstIndex(where: { $0.id == id }) else { return item.name }
-        return item.name + " (\(index+1))"
+        return item.navigationName(in: displays)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            Label("Arrange Displays", systemImage: "rectangle.on.rectangle").font(.title2.weight(.semibold))
+            Label("Arrange Displays", systemImage: "rectangle.on.rectangle").font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
             Text("Drag the displays to match your desk. The white bar marks the main display.")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(.supporting)
             GeometryReader { area in canvas(area.size) }
                 .frame(height: 224).background(.quaternary.opacity(0.42), in: RoundedRectangle(cornerRadius: 16))
                 .clipShape(RoundedRectangle(cornerRadius: 16)).disabled(stale)
@@ -57,7 +58,7 @@ struct ArrangementEditor: View {
                     }
                 }.fixedSize().disabled(roots.count < 2).accessibilityIdentifier("arrange-move")
             }.disabled(stale)
-            Text(note).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(note).font(.callout).foregroundStyle(.supporting).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button("Revert") { draft = initial; hint = nil }.disabled(change == nil || stale)
                 Spacer()
@@ -124,12 +125,20 @@ struct ArrangementEditor: View {
     private func tile(_ id: ID, width: CGFloat, height: CGFloat) -> some View {
         let chosen = selected == id
         let shape = RoundedRectangle(cornerRadius: min(9, min(width, height) / 7), style: .continuous)
+        let builtIn = displays.first(where: { $0.id == id })?.builtIn ?? false
         return ZStack {
-            shape.fill((chosen ? Color.blue : Color.indigo).gradient)
-            if height > 26 && width > 40 {
-                Text(title(id)).font(.system(size: min(13, height / 5), weight: .medium))
-                    .foregroundStyle(.white).lineLimit(2).multilineTextAlignment(.center)
-                    .minimumScaleFactor(0.65).padding(6)
+            Canvas { context, size in
+                let face = Path(CGRect(origin: .zero, size: size))
+                DisplayArtwork.paint(face, in: context, builtIn: builtIn)
+            }
+            if height >= 40 && width >= 45 {
+                Text(title(id)).font((height < 65 ? Font.subheadline : Font.body).weight(.semibold))
+                    .foregroundStyle(.white).lineLimit(height < 65 ? 1 : 2)
+                    .truncationMode(.middle).multilineTextAlignment(.center)
+                    .padding(.horizontal, 7).padding(.vertical, 4)
+                    .background(Color.black.opacity(opaque || contrast == .increased ? 1 : 0.66),
+                                in: RoundedRectangle(cornerRadius: 7))
+                    .padding(.horizontal, 5)
             }
         }
         .frame(width: max(1, width - 4), height: max(1, height - 4))
@@ -137,7 +146,17 @@ struct ArrangementEditor: View {
             if id == draft.main { Rectangle().fill(.white).frame(height: min(7, height / 9)) }
         }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(.white.opacity(chosen ? 0.98 : 0.28), lineWidth: chosen ? 2 : 1))
+        .overlay {
+            shape.strokeBorder(.white.opacity(chosen ? 1 : 0.28), lineWidth: chosen ? 2 : 1)
+            if chosen { shape.stroke(Color.accentColor, lineWidth: contrast == .increased ? 3 : 2) }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if chosen && width >= 48 && height >= 76 {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.body.weight(.bold)).foregroundStyle(.white)
+                    .background(.black.opacity(0.7), in: Circle()).padding(7)
+            }
+        }
         .shadow(color: .black.opacity(dragging == id ? 0.24 : 0.1), radius: dragging == id ? 9 : 3, y: 2)
         .contentShape(Rectangle())
         .help(title(id))

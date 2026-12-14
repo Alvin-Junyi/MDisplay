@@ -1,15 +1,28 @@
-# MDisplay 1.0
+# MDisplay version history
 
-**Build 14 · macOS 26 or later · Source distribution**
+[Build from source](README.md#get-started) · [Screenshot tour](Documentation/Screenshots.md) · [GitHub Releases](https://github.com/Alvin-Junyi/MDisplay/releases)
 
-MDisplay combines the familiar layout of macOS System Settings with per-monitor brightness sliders, custom keyboard controls and detailed signal settings. This source preview includes [instructions for building the app in Xcode](README.md#get-started). There is no prebuilt app download.
+## v1.1
 
-## Highlights
+**December 14, 2026 · Build 19 · macOS 26 or later · Source only**
 
-- Explore the connection diagram and inspect the signal for a selected display.
-- Try a supported resolution, desktop scale, fixed or variable refresh rate, HDR mode or color format. A color option that also changes refresh rate shows the new rate.
-- Use the menu bar for brightness. Assign keys to a group of displays, set limits and remember preferences locally.
-- Arrange displays, change the main screen or mirror a desktop. Open compatible built-in display controls and Night Shift from the same window.
+This release brings the connection map, display controls and Settings into one resizable window. It includes the features and fixes from the three 1.1 betas.
+
+- **Overview.** Switch between the illustrated Map and a keyboard-friendly List. Inspect port limits, identify an unknown connection or label a cable. The drawings use [model-specific dimensions](HARDWARE.md#reading-the-connection-diagram). A thin outline highlights the selected port. The black bezel meets the deck on both sides of the hinge.
+- **Navigation.** Back (⌘[), Forward (⌘]) and Go To work with the sidebar hidden. The sidebar shows refresh rates and flags inactive or mirrored displays. Matching names get numbers.
+- **Output and Details.** Compare desktop sizes, check the current signal and inspect connection limits. Apply and Revert stay visible while you review a draft. The confirmation sheet shows the selected changes and time remaining.
+- **Brightness.** Use the menu bar sliders for individual screens or the sun buttons for a group. Adjust calibration limits one point at a time in Settings.
+- **Appearance.** Open Settings (⌘,) → General → App appearance. Choose Light, Dark or Follow System. The choice persists and applies only to MDisplay.
+
+[View v1.1 on GitHub](https://github.com/Alvin-Junyi/MDisplay/tree/v1.1)
+
+## v1.0
+
+**December 13, 2026 · Build 14 · macOS 26 or later · Initial public source**
+
+The first public version introduced the connection diagram, built-in and external display controls, menu bar brightness, custom brightness keys and remembered settings. It also supported arranging and mirroring displays and previewing supported output changes for 15 seconds.
+
+[Browse the v1.0 source at its original commit](https://github.com/Alvin-Junyi/MDisplay/tree/8f69fdb48abb2a55bc13a1c7045ba5b635fcbddc)
 
 ## Known limitations
 

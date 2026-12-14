@@ -149,42 +149,44 @@ struct BrightnessControl: View {
         let entry = store.levels[id]
         let limits = store.preferences.limits(display)
         VStack(alignment: .leading, spacing: compact ? 4 : 9) {
-            if !compact {
-                HStack {
-                    Label("Brightness", systemImage: "sun.max").font(.headline)
-                    Spacer()
-                    if entry.reading != nil && entry.error == nil {
-                        Text(entry.label).foregroundStyle(.secondary).font(.callout)
-                    }
-                }
-            }
             if let reading = entry.reading {
                 let level = draft ?? entry.requested ?? reading.level.percent
                 HStack(spacing: 9) {
-                    Image(systemName: "sun.min.fill").font(.callout).foregroundStyle(.secondary)
+                    if !compact {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Brightness").font(.headline)
+                            Text("Changes immediately").font(.callout).foregroundStyle(.supporting)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.trailing, 8)
+                        .help(entry.label)
+                    }
+                    Image(systemName: "sun.min.fill").font(.callout).foregroundStyle(.supporting)
                         .accessibilityHidden(true)
-                    BrightnessSlider(name: display.name, value: level, limits: limits, onDraft: { draft = $0 }) { desired, released in
+                    BrightnessSlider(name: display.navigationName(in: store.displays), value: level, limits: limits, onDraft: { draft = $0 }) { desired, released in
                         store.slideBrightness(desired, expecting: reading, release: released)
                     }
-                    .id(id).frame(minWidth: 75, maxWidth: .infinity, minHeight: 24)
+                    .id(id).frame(minWidth: 75, maxWidth: .infinity, minHeight: 28)
+                    .help(entry.label)
                     .disabled(store.locked || (entry.requested != nil && !store.levels.isSliding(id)))
-                    Image(systemName: "sun.max.fill").font(.body).foregroundStyle(.secondary)
+                    Image(systemName: "sun.max.fill").font(.body).foregroundStyle(.supporting)
                         .accessibilityHidden(true)
                     Text("\(Int(level.rounded()))%")
-                        .font(.body.monospacedDigit())
+                        .font(.body.weight(.medium).monospacedDigit())
                         .foregroundStyle(draft != nil || entry.requested != nil ? Color.accentColor : .primary)
-                        .frame(width: 43, alignment: .trailing)
+                        .fixedSize().frame(minWidth: 41, alignment: .trailing)
                 }
                 if !compact && limits != BrightnessRange() {
                     Text("Calibrated range · " + limits.label)
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(.supporting)
                 }
             }
             if entry.reading == nil || entry.error != nil {
+                if !compact && entry.reading == nil { Text("Brightness").font(.headline) }
                 HStack(spacing: 9) {
                     if entry.checking { ProgressView().controlSize(.small) }
                     Text(entry.label)
-                        .font(compact ? .caption : .callout).foregroundStyle(.secondary)
+                        .font(compact ? .caption : .callout).foregroundStyle(.supporting)
                         .fixedSize(horizontal: false, vertical: true).lineLimit(compact ? 3 : nil)
                     if entry.blocked == nil && !entry.checking {
                         Spacer(minLength: 1)
@@ -194,6 +196,8 @@ struct BrightnessControl: View {
                 }
             }
         }
+        // Reserve the slider height while polling so the panel stays put under the pointer.
+        .frame(minHeight: compact ? 28 : nil)
         .onAppear { if !store.locked { store.levels.probe(id) } }
         .onDisappear { store.levels.finishSlide(id) }
         .task(id: entry.reading == nil && entry.blocked == nil ? id : nil) {

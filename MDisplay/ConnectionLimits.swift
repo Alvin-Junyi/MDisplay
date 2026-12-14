@@ -98,20 +98,19 @@ struct ConnectionLimitDetails: View {
             }.font(.headline)
             Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 5) {
                 GridRow {
-                    Text("Display reports").foregroundStyle(.secondary)
+                    Text("Display reports").foregroundStyle(.supporting)
                     Text(limit.advertised.label).monospacedDigit()
                 }
                 GridRow {
-                    Text("macOS offers").foregroundStyle(.secondary)
+                    Text("macOS offers").foregroundStyle(.supporting)
                     Text(limit.offered.label).monospacedDigit()
                 }
             }
-            Text(limit.guidance).font(.callout).foregroundStyle(.secondary)
+            Text(limit.guidance).font(.callout).foregroundStyle(.supporting)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 14))
+        .displayGroup()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(limit.summary)
         .accessibilityIdentifier("link-limit-explanation")

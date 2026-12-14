@@ -458,7 +458,7 @@ final class BetaFourEditorTests: XCTestCase {
     }
 }
 
-final class BetaFourLayoutTests: XCTestCase {
+extension XCTestCase {
     /// Render the actual app views with synthetic data and an offscreen host.
     @MainActor func render<V: View>(_ view: V, size: CGSize, title: String, scheme: ColorScheme = .light,
                                             file: StaticString = #filePath, line: UInt = #line) async throws {
@@ -476,8 +476,14 @@ final class BetaFourLayoutTests: XCTestCase {
         window.displayIfNeeded()
         host.layoutSubtreeIfNeeded()
         XCTAssertFalse(window.isVisible, file: file, line: line)
+        XCTAssertEqual(host.bounds.width, size.width, accuracy: 1, file: file, line: line)
+        XCTAssertEqual(host.bounds.height, size.height, accuracy: 1, file: file, line: line)
         XCTAssertLessThanOrEqual(host.fittingSize.width, size.width + 1, file: file, line: line)
         XCTAssertLessThanOrEqual(host.fittingSize.height, size.height + 1, file: file, line: line)
+        try attachImage(of: host, title: title)
+    }
+
+    @MainActor func attachImage(of host: NSView, title: String) throws {
         let image = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
         host.cacheDisplay(in: host.bounds, to: image)
         // Keep the local display profile out of shareable UI examples.
@@ -489,6 +495,9 @@ final class BetaFourLayoutTests: XCTestCase {
         add(attachment)
     }
 
+}
+
+final class BetaFourLayoutTests: XCTestCase {
     @MainActor func testBuiltInControlsAndCardLayout() async throws {
         let store = betaFiveStore()
         let panel = try XCTUnwrap(store.displays.first(where: \.builtIn))

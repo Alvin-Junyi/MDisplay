@@ -1,5 +1,18 @@
+import AppKit
 import Combine
 import Foundation
+
+enum AppAppearance: String {
+    case system, light, dark
+
+    var native: NSAppearance? {
+        switch self {
+        case .system: nil
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
+        }
+    }
+}
 
 struct BrightnessRange: Codable, Equatable {
     var lower: Double = 0
@@ -120,7 +133,20 @@ final class DisplayPreferences: ObservableObject {
         var isEmpty: Bool { !builtIn && external.isEmpty }
     }
     private static let key = "MDisplay.preferences.v1"
+    private static let appearanceKey = "MDisplay.appearance"
     private let defaults: UserDefaults?
+    @Published var appearance: AppAppearance {
+        didSet {
+            if appearance != oldValue { defaults?.set(appearance.rawValue, forKey: Self.appearanceKey) }
+        }
+    }
+
+    // Apply the saved choice immediately, including launches with only the
+    // menu bar panel. Clearing the override lets macOS track Auto changes.
+    func bindAppearance(to app: NSApplication) -> AnyCancellable {
+        $appearance.removeDuplicates().sink { app.appearance = $0.native }
+    }
+
     private var ambiguous = Set<String>()
     var onKeyConfigurationChanged: (() -> Void)?
     @Published private var data: DataModel {
@@ -137,6 +163,7 @@ final class DisplayPreferences: ObservableObject {
 
     init(_ defaults: UserDefaults?) {
         self.defaults = defaults
+        appearance = defaults?.string(forKey: Self.appearanceKey).flatMap(AppAppearance.init(rawValue:)) ?? .system
         var state = defaults?.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(DataModel.self, from: $0) } ?? DataModel()
         if let legacy = state.target, state.custom == nil {
             state.custom = Combination(external: [legacy])
