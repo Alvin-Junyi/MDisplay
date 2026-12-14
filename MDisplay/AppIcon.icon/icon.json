@@ -1,0 +1,25 @@
+{
+  "fill" : {
+    "solid" : "srgb:0.05000,0.16667,0.70000,1.00000"
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "image-name" : "MDisplay.png",
+          "name" : "MDisplay",
+          "position" : {
+            "scale" : 1.16,
+            "translation-in-points" : [ 6, -9 ]
+          }
+        }
+      ],
+      "name" : "Monitor",
+      "specular" : false,
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : [ "macOS" ]
+  }
+}
