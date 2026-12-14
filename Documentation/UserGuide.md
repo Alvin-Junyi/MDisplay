@@ -6,7 +6,7 @@
 
 Save your work before experimenting. Connecting a new display can trigger a preview, and reconnecting a remembered display can restore brightness. To avoid automatic changes, first turn off **Preview the best setup on first connection** and **Remember display settings** in Settings.
 
-![Overview with a simulated 4K monitor connected to the MacBook Pro’s HDMI port](Examples/Overview.png)
+![Overview with a simulated 4K monitor connected to the MacBook Pro’s HDMI port](Examples/v1.1/Overview.png)
 
 1. Press **⌘1** to open **Overview**. On the **Map**, select a display or a connected port. In **List**, choose **Open Output** beside a display. You can also choose a screen from **Go To** in the toolbar. Matching display names get a number for the current setup.
 2. Check the current signal at the top of **Output**. **Brightness** changes immediately as you drag, including in the menu bar and on external brightness indicators. To practice without changing a display, open **Settings → Keyboard → Preview the external brightness indicator**.
@@ -15,9 +15,9 @@ Save your work before experimenting. Connecting a new display can trigger a prev
 
 The examples in this guide use simulated displays.
 
-![Output controls for a simulated display](Examples/Output.png)
+![Output controls for a simulated display](Examples/v1.1/Output.png)
 
-![Details showing the HDMI signal, desktop scale and color capabilities](Examples/Details.png)
+![Details showing the HDMI signal, desktop scale and color capabilities](Examples/v1.1/Details.png)
 
 ## Built-in Display
 
@@ -25,7 +25,7 @@ In Overview, hover over the drawing of the built-in screen. The card follows you
 
 Choose a size between **Larger Text** and **More Space**. Choose **More Sizes** when available to see additional options. **Use Default** selects the recommended size. The exact list and refresh rates come from macOS. On compatible panels this includes ProMotion. Brightness changes while you drag. Automatic brightness, True Tone, preset or color profile, size and refresh use **Apply** with a 15-second preview. True Tone can affect other compatible screens. Some reference presets lock lighting adjustments.
 
-![Built-in display with text sizes, True Tone, presets and ProMotion](Examples/BuiltIn.png)
+![Built-in display with text sizes, True Tone, presets and ProMotion](Examples/v1.1/BuiltIn.png)
 
 ## Advanced and Night Shift
 
@@ -35,19 +35,19 @@ Choose **Night Shift** for a manual switch, warmer or cooler colors, or a custom
 
 | Advanced | Night Shift |
 | --- | --- |
-| ![Resolution list options](Examples/Advanced.png) | ![Custom schedule and warmth control](Examples/NightShift.png) |
+| ![Resolution list options](Examples/v1.1/Advanced.png) | ![Custom schedule and warmth control](Examples/v1.1/NightShift.png) |
 
 ## Arrange your screens
 
 With two or more displays, choose **Overview → Arrange**. Drag a screen, or select it and choose a position from **Move**. The white bar marks the main display. The screen snaps to a shared edge so you can move the pointer between desktops. If a move would split the layout, move an outer screen first. Choose **Apply** and then **Keep** within 15 seconds. **Revert** before Apply discards the draft. After Apply it requests the original positions.
 
-![Arrange Displays showing a portrait monitor beside two landscape screens](Examples/Arrange.png)
+![Arrange Displays showing a portrait monitor beside two landscape screens](Examples/v1.1/Arrange.png)
 
 To change a screen’s role, open its Output page and choose **Use as**. Choose a main screen, extend the desktop or select a named mirror source. Mirroring shows that screen’s content on the other display. Apply a role separately because macOS can rebuild the available modes. Confirm with **Keep** or return to the earlier layout with **Revert**. MDisplay never starts mirroring automatically on reconnect.
 
 For a mirrored external display, look for **Resolution** on the receiving monitor’s page. Choose a listed resolution that fits within the source width and height. A different aspect ratio can introduce black bars. The menu keeps the existing color format and HDR state, and shows the expected refresh rate. A shared hardware signal or missing source information can prevent this adjustment. Choose **Extended display** for independent desktop sizing.
 
-![Mirrored display with a resolution chosen for the receiving monitor](Examples/Mirror.png)
+![Mirrored display with a resolution chosen for the receiving monitor](Examples/v1.1/Mirror.png)
 
 ## Connect a monitor
 
@@ -55,7 +55,7 @@ Use **Overview → Map** to see display-capable ports. The [Mac drawings](../HAR
 
 Choose **List** to inspect the same connections without hovering. Expand a row under **Display Ports** to see its capabilities. The window keeps the selected view while you visit other pages.
 
-![List showing a monitor assigned to the upper left Thunderbolt port, a built-in screen and the remaining ports](Examples/Connections.png)
+![List showing a monitor assigned to the upper left Thunderbolt port, a built-in screen and the remaining ports](Examples/v1.1/Connections.png)
 
 - If the port is unknown or incorrect, choose **Identify Port** beside the display. Select the port you used. Choose **Automatic** to remove the assignment.
 - Expand **Cable Details** and use **Cable Label** to record the rating on the cable or its packaging. Choose **Use Detected Information** to clear your label.
@@ -109,7 +109,7 @@ If an entry lists a new refresh rate, selecting it stages both the rate and the 
 
 With first-connection previews enabled, a new display can trigger automatic setup after the link settles. Automatic setup and saved profiles use one preview when the full physical configuration is available. A driver warning requires manual review. **Use Recommended** only stages the selection. After **Apply**, confirm with **Keep** within 15 seconds. A change may briefly blank the screen or move windows. If recovery fails, check **System Settings → Displays** and the monitor. Desktop modes can revert when MDisplay quits. Rotation, ColorSync assignments, HDR and monitor hardware settings may persist.
 
-![Keep or Revert for a simulated output change](Examples/Confirmation.png)
+![Keep or Revert for a simulated output change](Examples/v1.1/Confirmation.png)
 
 ## Brightness and advanced controls
 
@@ -117,7 +117,7 @@ With first-connection previews enabled, a new display can trigger automatic setu
 
 Expand **Advanced DDC/CI Settings** at the end of Output to check the monitor. MDisplay shows only valid responses for contrast, sharpness, saturation, RGB gain and speaker volume. The numbers show the monitor’s own range. Release the slider to send the change, then use the curved arrow to undo the last adjustment in that row. **Check Again** refreshes the values. These adjustments may persist on the monitor. They are separate from the output preview and saved presets. Switch to SDR to use them.
 
-![Expanded DDC/CI controls for contrast, sharpness and volume](Examples/MonitorControls.png)
+![Expanded DDC/CI controls for contrast, sharpness and volume](Examples/v1.1/MonitorControls.png)
 
 ## Brightness keys and saved displays
 
@@ -132,7 +132,7 @@ Open **Settings** with **⌘,**.
 - **Remember display settings** is on by default. Use each display’s **Remember** switch to opt out. **Save Current** records an existing setup without switching it. **Restore…** checks saved choices against today’s connection. Turning off Remember pauses saving and restoring, while calibration and the history entry remain. **Forget…** removes an offline record and its calibration.
 - **Preview the best setup on first connection** and remembering are separate. Disable both to avoid any automatic changes on a later connection. Reconnection can restore a previously confirmed brightness directly. Disruptive output changes still require confirmation.
 
-![Keyboard controls with a custom selection of displays](Examples/Keyboard.png)
+![Keyboard controls with a custom selection of displays](Examples/v1.1/Keyboard.png)
 
 ### First check with your keyboard
 
@@ -141,13 +141,13 @@ Open **Settings** with **⌘,**.
 3. To use the physical brightness keys, choose **Allow Accessibility…** and enable this copy of MDisplay in System Settings. Wait for **Custom brightness keys active**. If needed, use **Check Again**. Press one brightness key. Hold Fn if the top row is set to standard function keys.
 4. To return the brightness keys to macOS, choose **Built-in display only** and reset the built-in range to **0–100%**. Set **Global shortcuts** to **Off** to release any extra bindings. You can also revoke Accessibility permission in System Settings.
 
-![Menu bar sliders with simulated brightness values](Examples/MenuBar.png)
+![Menu bar sliders with simulated brightness values](Examples/v1.1/MenuBar.png)
 
 ## App appearance
 
 Open **Settings** (⌘,) and go to **General → App appearance**. Choose **Light** or **Dark** to change MDisplay immediately. **Follow System** is the default and tracks macOS appearance changes, including Auto. MDisplay remembers your choice on this Mac. This setting leaves your display output and other apps unchanged.
 
-![Settings from General through Display History](Examples/Settings.png)
+![Settings from General through Display History](Examples/v1.1/Settings.png)
 
 ## Launch at login
 

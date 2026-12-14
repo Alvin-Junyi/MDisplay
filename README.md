@@ -12,10 +12,7 @@ If text looks too small or a monitor runs below its advertised refresh rate, ope
 
 [Build from source](#get-started) · [Screenshot tour](Documentation/Screenshots.md) · [User guide](Documentation/UserGuide.md) · [Compatibility](HARDWARE.md) · [Version history](RELEASE_NOTES.md) · [Get help](#get-help)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="Documentation/Examples/OverviewDark.png">
-  <img src="Documentation/Examples/Overview.png" width="945" alt="Overview map of a 14-inch MacBook Pro and a 4K monitor connected by HDMI">
-</picture>
+<img src="Documentation/Examples/v1.1/Overview.png" width="945" alt="Overview map of a 14-inch MacBook Pro and a 4K monitor connected by HDMI">
 
 *Overview shows the ports on your Mac. Hover over a connection for details or switch to List to identify a port with the keyboard. All screenshots show MDisplay running with simulated displays.*
 
@@ -23,13 +20,13 @@ If text looks too small or a monitor runs below its advertised refresh rate, ope
 
 | [Connections](Documentation/Screenshots.md#overview) | [Arrange Displays](Documentation/Screenshots.md#arrangement-and-mirroring) |
 | --- | --- |
-| [![List with a manually assigned Thunderbolt connection](Documentation/Examples/Connections.png)](Documentation/Examples/Connections.png) | [![Three displays with the portrait monitor selected](Documentation/Examples/Arrange.png)](Documentation/Examples/Arrange.png) |
+| [![List with a manually assigned Thunderbolt connection](Documentation/Examples/v1.1/Connections.png)](Documentation/Examples/v1.1/Connections.png) | [![Three displays with the portrait monitor selected](Documentation/Examples/v1.1/Arrange.png)](Documentation/Examples/v1.1/Arrange.png) |
 | See which ports are free. Identify an unknown connection or label a cable. | Drag screens into position, choose the main display or set up mirroring in Output. |
 | **[External Output](Documentation/Screenshots.md#external-monitor)** | **[Built-in Display](Documentation/Screenshots.md#built-in-display)** |
-| [![4K signal, desktop scaling and color format](Documentation/Examples/Output.png)](Documentation/Examples/Output.png) | [![Built-in display with True Tone and ProMotion](Documentation/Examples/BuiltIn.png)](Documentation/Examples/BuiltIn.png) |
+| [![4K signal, desktop scaling and color format](Documentation/Examples/v1.1/Output.png)](Documentation/Examples/v1.1/Output.png) | [![Built-in display with True Tone and ProMotion](Documentation/Examples/v1.1/BuiltIn.png)](Documentation/Examples/v1.1/BuiltIn.png) |
 | Compare desktop sizes, rotate the picture or choose a color profile. Available options depend on the connection. | Adjust brightness, True Tone, presets and refresh rate on supported panels. |
 | **[Details](Documentation/Screenshots.md#external-monitor)** | **[Settings](Documentation/Screenshots.md#settings)** |
-| [![Signal, desktop size and video information](Documentation/Examples/Details.png)](Documentation/Examples/Details.png) | [![General, keyboard, calibration, connections and display history](Documentation/Examples/Settings.png)](Documentation/Examples/Settings.png) |
+| [![Signal, desktop size and video information](Documentation/Examples/v1.1/Details.png)](Documentation/Examples/v1.1/Details.png) | [![General, keyboard, calibration, connections and display history](Documentation/Examples/v1.1/Settings.png)](Documentation/Examples/v1.1/Settings.png) |
 | Compare the active signal with the maximum reported on this connection. Copy a display report when troubleshooting. | Choose Light, Dark or Follow System. Set up keyboard controls, brightness limits and saved displays. |
 
 [See the full screenshot tour](Documentation/Screenshots.md) for the hidden sidebar, menu bar, brightness indicator, Advanced, Night Shift, monitor controls and confirmation sheet.

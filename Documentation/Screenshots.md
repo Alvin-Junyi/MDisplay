@@ -10,11 +10,11 @@ Follow a 4K monitor from its HDMI connection to its output settings, then compar
 
 Press **⌘1** to return to the map. A solid cable connects the MacBook Pro’s right HDMI port to the monitor. Select the screen or the connected port to open Output.
 
-[![MacBook Pro with a 4K monitor on its right HDMI port](Examples/Overview.png)](Examples/Overview.png)
+[![MacBook Pro with a 4K monitor on its right HDMI port](Examples/v1.1/Overview.png)](Examples/v1.1/Overview.png)
 
-| Map in Dark Mode | List with a manually assigned port |
+| Map with two external displays | List with a manually assigned port |
 | --- | --- |
-| [![The same HDMI connection in Dark Mode](Examples/OverviewDark.png)](Examples/OverviewDark.png) | [![A Thunderbolt assignment and other available display ports](Examples/Connections.png)](Examples/Connections.png) |
+| [![Landscape and portrait monitors connected to opposite sides of a MacBook Pro](Examples/v1.1/TwoDisplays.png)](Examples/v1.1/TwoDisplays.png) | [![A Thunderbolt assignment and other available display ports](Examples/v1.1/Connections.png)](Examples/v1.1/Connections.png) |
 
 Switch to **List** when the connectors are close together. Use **Identify Port** to correct an assignment, or open **Cable Details** to record the rating printed on the cable. On the map, a dashed line marks a manual assignment.
 
@@ -24,9 +24,9 @@ Hover over each part of the diagram to see what it reports. The port, cable and 
 
 | Port limits and active display | Cable rating and current signal |
 | --- | --- |
-| [![A thin outline around the HDMI opening and a card listing port capabilities](Examples/Port.png)](Examples/Port.png) | [![Cable information and active 3840 × 2160 signal](Examples/Cable.png)](Examples/Cable.png) |
+| [![A thin outline around the HDMI opening and a card listing port capabilities](Examples/v1.1/Port.png)](Examples/v1.1/Port.png) | [![Cable information and active 3840 × 2160 signal](Examples/v1.1/Cable.png)](Examples/v1.1/Cable.png) |
 | **Monitor input and color support** | **Built-in panel and preset** |
-| [![External display input limits and color formats](Examples/Monitor.png)](Examples/Monitor.png) | [![Built-in native pixels, desktop size, preset and brightness](Examples/BuiltInCard.png)](Examples/BuiltInCard.png) |
+| [![External display input limits and color formats](Examples/v1.1/Monitor.png)](Examples/v1.1/Monitor.png) | [![Built-in native pixels, desktop size, preset and brightness](Examples/v1.1/BuiltInCard.png)](Examples/v1.1/BuiltInCard.png) |
 
 ## Arrangement and mirroring
 
@@ -34,7 +34,7 @@ Hover over each part of the diagram to see what it reports. The port, cable and 
 
 | Place a portrait display | Adjust the receiving monitor |
 | --- | --- |
-| [![Portrait monitor on the left of the main screen and a 4K display](Examples/Arrange.png)](Examples/Arrange.png) | [![Mirroring the built-in screen with a separate resolution on the receiving display](Examples/Mirror.png)](Examples/Mirror.png) |
+| [![Portrait monitor on the left of the main screen and a 4K display](Examples/v1.1/Arrange.png)](Examples/v1.1/Arrange.png) | [![Mirroring the built-in screen with a separate resolution on the receiving display](Examples/v1.1/Mirror.png)](Examples/v1.1/Mirror.png) |
 
 ## External monitor
 
@@ -42,13 +42,13 @@ Hover over each part of the diagram to see what it reports. The port, cable and 
 
 | Output | Details |
 | --- | --- |
-| [![4K at 60 Hz with 2× HiDPI, text samples and picture controls](Examples/Output.png)](Examples/Output.png) | [![HDMI connection, desktop scale, backing pixels and video information](Examples/Details.png)](Examples/Details.png) |
+| [![4K at 60 Hz with 2× HiDPI, text samples and picture controls](Examples/v1.1/Output.png)](Examples/v1.1/Output.png) | [![HDMI connection, desktop scale, backing pixels and video information](Examples/v1.1/Details.png)](Examples/v1.1/Details.png) |
 
 Some monitors support variable refresh. Others offer manual color formats at particular refresh rates. The choices reflect what macOS exposes on that connection.
 
 | Variable refresh draft | Color format at 165 Hz |
 | --- | --- |
-| [![48–165 Hz variable refresh selected for preview](Examples/VariableRefresh.png)](Examples/VariableRefresh.png) | [![RGB 10-bit full range selected at 165 Hz in Dark Mode](Examples/Color.png)](Examples/Color.png) |
+| [![48–165 Hz variable refresh selected for preview](Examples/v1.1/VariableRefresh.png)](Examples/v1.1/VariableRefresh.png) | [![RGB 10-bit full range selected at 165 Hz](Examples/v1.1/Color.png)](Examples/v1.1/Color.png) |
 
 ## Built-in display
 
@@ -56,11 +56,11 @@ Choose a text sample to change desktop space. Compatible displays also offer aut
 
 | Built-in Output | Panel Details |
 | --- | --- |
-| [![Five desktop sizes and panel controls](Examples/BuiltIn.png)](Examples/BuiltIn.png) | [![3024 × 1964 panel with a 1512 × 982 desktop](Examples/BuiltInDetails.png)](Examples/BuiltInDetails.png) |
+| [![Five desktop sizes and panel controls](Examples/v1.1/BuiltIn.png)](Examples/v1.1/BuiltIn.png) | [![3024 × 1964 panel with a 1512 × 982 desktop](Examples/v1.1/BuiltInDetails.png)](Examples/v1.1/BuiltInDetails.png) |
 
 With the sidebar closed, use **Back**, **Forward** and **Go To** in the toolbar. **⌘[** and **⌘]** retrace your steps.
 
-[![Navigation buttons, Go To and Refresh in the toolbar with the sidebar hidden](Examples/SidebarHidden.png)](Examples/SidebarHidden.png)
+[![Navigation buttons, Go To and Refresh in the toolbar with the sidebar hidden](Examples/v1.1/SidebarHidden.png)](Examples/v1.1/SidebarHidden.png)
 
 ## Advanced controls
 
@@ -68,11 +68,11 @@ With the sidebar closed, use **Back**, **Forward** and **Go To** in the toolbar.
 
 | Advanced | Night Shift |
 | --- | --- |
-| [![Resolution list, extra sizes and a link to Universal Control](Examples/Advanced.png)](Examples/Advanced.png) | [![Custom schedule and color temperature slider](Examples/NightShift.png)](Examples/NightShift.png) |
+| [![Resolution list, extra sizes and a link to Universal Control](Examples/v1.1/Advanced.png)](Examples/v1.1/Advanced.png) | [![Custom schedule and color temperature slider](Examples/v1.1/NightShift.png)](Examples/v1.1/NightShift.png) |
 
 Expand **Advanced DDC/CI Settings** on a supported external monitor to check for hardware controls. In this example, the monitor responds to contrast, sharpness and speaker volume. Adjustments apply on release and can persist on the monitor.
 
-[![Expanded contrast, sharpness and speaker volume sliders with undo buttons](Examples/MonitorControls.png)](Examples/MonitorControls.png)
+[![Expanded contrast, sharpness and speaker volume sliders with undo buttons](Examples/v1.1/MonitorControls.png)](Examples/v1.1/MonitorControls.png)
 
 ## Preview and confirmation
 
@@ -80,7 +80,7 @@ Review the draft above Output. **Apply** starts a timed preview for supported ch
 
 | Review the draft | Confirm within 15 seconds |
 | --- | --- |
-| [![Draft with rotated desktop, scaling and color profile changes](Examples/Changes.png)](Examples/Changes.png) | [![Confirmation sheet with timing, color, rotation, Revert and Keep](Examples/Confirmation.png)](Examples/Confirmation.png) |
+| [![Draft with rotated desktop, scaling and color profile changes](Examples/v1.1/Changes.png)](Examples/v1.1/Changes.png) | [![Confirmation sheet with timing, color, rotation, Revert and Keep](Examples/v1.1/Confirmation.png)](Examples/v1.1/Confirmation.png) |
 
 ## Menu bar and brightness
 
@@ -88,18 +88,18 @@ Use a named slider to dim just one screen. The sun buttons adjust the group assi
 
 | Menu bar panel | Brightness indicator states |
 | --- | --- |
-| [![Individual brightness controls for a built-in display and a 4K monitor](Examples/MenuBar.png)](Examples/MenuBar.png) | [![Four indicator examples showing levels and hover sliders](Examples/Brightness.png)](Examples/Brightness.png) |
+| [![Individual brightness controls for a built-in display and a 4K monitor](Examples/v1.1/MenuBar.png)](Examples/v1.1/MenuBar.png) | [![Four indicator examples showing levels and hover sliders](Examples/v1.1/Brightness.png)](Examples/v1.1/Brightness.png) |
 
 ## Settings
 
 Open **Settings** with **⌘,**. **General** contains App appearance and Launch at login. Choose **Light**, **Dark** or **Follow System**. **Keyboard** lets you pick individual displays or a group.
 
-| App appearance in Dark Mode | Custom brightness keys |
+| App appearance | Custom brightness keys |
 | --- | --- |
-| [![Dark selected under General](Examples/SettingsDark.png)](Examples/SettingsDark.png) | [![A built-in screen and a studio monitor selected together](Examples/Keyboard.png)](Examples/Keyboard.png) |
+| [![Light selected under General](Examples/v1.1/Appearance.png)](Examples/v1.1/Appearance.png) | [![A built-in screen and a studio monitor selected together](Examples/v1.1/Keyboard.png)](Examples/v1.1/Keyboard.png) |
 
 **Brightness Calibration** sets a range for each display. **Connections** controls previews and automatic restoration. **Display History** shows saved settings and lets you restore them. Below, the 4K monitor has a 10–90% range and a saved brightness of 65%.
 
-[![All Settings sections including calibration, connections and a saved display](Examples/Settings.png)](Examples/Settings.png)
+[![All Settings sections including calibration, connections and a saved display](Examples/v1.1/Settings.png)](Examples/v1.1/Settings.png)
 
 [Back to Overview](#overview) · [Build MDisplay](../README.md#get-started) · [Read the user guide](UserGuide.md)
