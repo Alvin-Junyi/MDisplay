@@ -1,0 +1,28 @@
+# Finder, Xcode and Swift build output
+.DS_Store
+DerivedData/
+.build/
+build/
+xcuserdata/
+*.xcuserstate
+*.xcresult/
+*.xcarchive/
+*.dSYM/
+*.app/
+*.zip
+*.dmg
+*.pkg
+*.log
+
+# Local notes, captures and signing material
+/Private/
+.env
+.env.*
+*.mobileprovision
+*.provisionprofile
+*.p8
+*.p12
+*.pem
+*.key
+*.cer
+*.certSigningRequest
