@@ -6,6 +6,8 @@
 
 Save your work before experimenting. Connecting a new display can trigger a preview, and reconnecting a remembered display can restore brightness. To avoid automatic changes, first turn off **Preview the best setup on first connection** and **Remember display settings** in Settings.
 
+![Overview with a simulated 4K monitor connected to the laptop’s upper left port](Examples/Overview.png)
+
 1. Open **Overview**. Point at the built-in screen, a port, a cable or a monitor. Click a screen or a connected port to open **Output**.
 2. Inspect **Resolution**, **HiDPI**, **Refresh rate** and the current signal. Change a menu to see **Apply** turn blue. Use **Revert** to discard the draft without touching the monitor. **Apply** tries your choices. Choose **Keep** within 15 seconds, or use **Revert** or Escape to go back.
 3. Scroll to **Brightness**. Brightness changes live while you drag in Output, in the menu bar or on an external indicator. It has no Apply step. The examples in this guide use simulated displays.

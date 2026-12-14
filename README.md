@@ -10,9 +10,9 @@ Want to dim two monitors together while leaving your built-in screen alone? Choo
 
 [Build from source](#get-started) · [User guide](Documentation/UserGuide.md) · [Compatibility](HARDWARE.md) · [Release notes](RELEASE_NOTES.md) · [Get help](#get-help)
 
-<img src="Documentation/Examples/Output.png" width="680" alt="MDisplay’s Output page with resolution, text size, refresh rate, color and brightness controls">
+<img src="Documentation/Examples/Overview.png" width="740" alt="MDisplay Overview showing a simulated 4K monitor connected to a laptop’s left Thunderbolt port">
 
-*Simulated example. Available controls depend on the display, connection and macOS version.*
+*Overview shows how your screens connect. In the app, hover over a cable for details or click a screen to open its controls. Both examples use simulated displays.*
 
 ## Beyond the standard display settings
 
@@ -20,6 +20,10 @@ Want to dim two monitors together while leaving your built-in screen alone? Choo
 - **See how your screens connect.** Select a display in the connection diagram to inspect its active signal, check the available modes and see which port it uses when macOS reports that information.
 - **Fine-tune the picture.** Choose from the combinations of resolution, scaling, refresh rate and color format available on the current connection. [See how scaling works](Documentation/UserGuide.md#choose-the-signal-and-desktop-size).
 - **Remember your setup.** Save preferences for each display and choose what to restore when it reconnects. You can also arrange screens, change the main display or mirror a desktop.
+
+<img src="Documentation/Examples/Output.png" width="680" alt="MDisplay’s Output page with resolution, text size, refresh rate, color and brightness controls">
+
+*Output brings picture settings and brightness together. Available controls depend on the display, connection and macOS version.*
 
 ## Get started
 

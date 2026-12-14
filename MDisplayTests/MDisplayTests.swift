@@ -284,7 +284,7 @@ final class LayoutTests: XCTestCase {
 
     // Render only our synthetic SwiftUI view offscreen. No window is presented.
     @MainActor func testSidebarAndOverviewLayout() async throws {
-        let store = betaFiveStore()
+        let store = fixtureStore("Mac14,2", includePanel: true)
         store.showOverview()
         for (scheme, size) in [(ColorScheme.light, NSSize(width: 840, height: 580)),
                                (.dark, NSSize(width: 740, height: 510))] {
@@ -314,7 +314,9 @@ final class LayoutTests: XCTestCase {
                 }
             }
             XCTAssertGreaterThan(ink, 32, "The \(scheme) sidebar must render before navigation.")
-            let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+            // Keep the host display's color profile out of shareable screenshots.
+            let rgb = try XCTUnwrap(bitmap.converting(to: .sRGB, renderingIntent: .default))
+            let png = try XCTUnwrap(rgb.representation(using: .png, properties: [:]))
             let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
             attachment.name = scheme == .light ? "Window Light" : "Window Dark"
             attachment.lifetime = .keepAlways
